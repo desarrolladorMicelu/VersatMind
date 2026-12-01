@@ -1,5 +1,5 @@
-"""
-Gestión del contexto de conversación para Mind by Versat.
+﻿"""
+GestiÃ³n del contexto de conversaciÃ³n para Mind by Versat.
 Historial persistido en PostgreSQL por chat_id.
 Requisitos: 4.1 - 4.7
 """
@@ -16,16 +16,18 @@ from mind.db.models import ConversationMessage
 
 MAX_CONTENT_CHARS = 32_000
 DEFAULT_WINDOW = 20
-MIN_RECENT_MESSAGES = 5  # siempre conservar los últimos 5
+MIN_RECENT_MESSAGES = 5  # siempre conservar los Ãºltimos 5
 
 
 @dataclass
 class Message:
-    """Representa un mensaje en el historial de conversación."""
+    """Representa un mensaje en el historial de conversaciÃ³n."""
     role: str  # 'user' | 'assistant' | 'tool'
     content: str
     tool_name: str | None = None
     tool_call_id: str | None = None
+    author_portal_user_id: int | None = None
+    author_name: str | None = None
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
     def to_openai_dict(self) -> dict[str, Any]:
@@ -43,7 +45,7 @@ class PromptContext:
 
 
 def _count_tokens(text: str, model: str = "gpt-4o") -> int:
-    """Aproximación de tokens: ~4 caracteres por token para español/inglés."""
+    """AproximaciÃ³n de tokens: ~4 caracteres por token para espaÃ±ol/inglÃ©s."""
     return len(text) // 4
 
 
@@ -56,9 +58,9 @@ def truncate_to_token_limit(
     max_tokens: int,
 ) -> list[Message]:
     """
-    Elimina mensajes más antiguos hasta estar dentro del límite de tokens.
-    Siempre conserva los MIN_RECENT_MESSAGES (5) mensajes más recientes.
-    Propiedad 12 — Valida: Requisito 4.3
+    Elimina mensajes mÃ¡s antiguos hasta estar dentro del lÃ­mite de tokens.
+    Siempre conserva los MIN_RECENT_MESSAGES (5) mensajes mÃ¡s recientes.
+    Propiedad 12 â€” Valida: Requisito 4.3
     """
     if _total_tokens(messages) <= max_tokens:
         return messages
@@ -66,7 +68,7 @@ def truncate_to_token_limit(
     recent = messages[-MIN_RECENT_MESSAGES:]
     older = messages[:-MIN_RECENT_MESSAGES]
 
-    # Eliminar uno a uno desde el más antiguo hasta caber en el límite
+    # Eliminar uno a uno desde el mÃ¡s antiguo hasta caber en el lÃ­mite
     while older and _total_tokens(older + recent) > max_tokens:
         older.pop(0)
 
@@ -75,11 +77,11 @@ def truncate_to_token_limit(
 
 def build_prompt(history: list[Message], n: int) -> PromptContext:
     """
-    Construye el contexto del prompt con los últimos n mensajes.
-    Función pura — sin I/O — para facilitar testing.
-    Propiedad 9 — Valida: Requisitos 3.1, 4.2
+    Construye el contexto del prompt con los Ãºltimos n mensajes.
+    FunciÃ³n pura â€” sin I/O â€” para facilitar testing.
+    Propiedad 9 â€” Valida: Requisitos 3.1, 4.2
     """
-    n = max(1, min(n, 100))  # clamp al rango válido
+    n = max(1, min(n, 100))  # clamp al rango vÃ¡lido
     selected = history[-n:] if len(history) > n else history
     return PromptContext(messages=list(selected))
 
@@ -91,7 +93,7 @@ async def load_history(
     session: AsyncSession,
 ) -> list[Message]:
     """
-    Carga los últimos n mensajes del chat_id+tenant_id desde PostgreSQL.
+    Carga los Ãºltimos n mensajes del chat_id+tenant_id desde PostgreSQL.
     """
     stmt = (
         select(ConversationMessage)
@@ -104,13 +106,15 @@ async def load_history(
     )
     result = await session.execute(stmt)
     rows = result.scalars().all()
-    # Invertir para orden cronológico (más antiguo primero)
+    # Invertir para orden cronolÃ³gico (mÃ¡s antiguo primero)
     return [
         Message(
             role=row.role,
             content=row.content,
             tool_name=row.tool_name,
             tool_call_id=row.tool_call_id,
+            author_portal_user_id=row.author_portal_user_id,
+            author_name=row.author_name,
             created_at=row.created_at,
         )
         for row in reversed(rows)
@@ -134,6 +138,8 @@ async def append_messages(
             content=content,
             tool_name=msg.tool_name,
             tool_call_id=msg.tool_call_id,
+            author_portal_user_id=msg.author_portal_user_id,
+            author_name=msg.author_name,
         )
         session.add(row)
     await session.flush()

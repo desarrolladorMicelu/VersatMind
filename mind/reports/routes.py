@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from mind.admin.auth import require_chat_user
 from mind.chat.identity import resolve_chat_identity
 from mind.db.base import get_session
-from mind.db.models import Report
+from mind.db.models import ChatConversation, Report
 
 router = APIRouter(prefix="/api/admin/reports", tags=["reports"])
 
@@ -44,12 +44,31 @@ async def _load(
         select(Report).where(
             Report.id == report_id,
             Report.tenant_id == identity.tenant_id,
-            Report.owner == identity.owner,
         )
     )).scalar_one_or_none()
     if report is None:
         raise HTTPException(status_code=404, detail="Informe no encontrado")
-    return report
+    if report.conversation_id is not None:
+        conv = await session.get(ChatConversation, report.conversation_id)
+        if (
+            conv is not None
+            and conv.tenant_id == identity.tenant_id
+            and conv.project_id is not None
+        ):
+            if identity.portal_user_id is not None:
+                from mind.projects.service import get_project_access
+                try:
+                    await get_project_access(
+                        session, auth, conv.project_id, identity.tenant_id
+                    )
+                except HTTPException:
+                    pass
+                else:
+                    return report
+            raise HTTPException(status_code=404, detail="Informe no encontrado")
+    if report.owner == identity.owner:
+        return report
+    raise HTTPException(status_code=404, detail="Informe no encontrado")
 
 
 @router.get("/{report_id}/html", response_class=HTMLResponse)

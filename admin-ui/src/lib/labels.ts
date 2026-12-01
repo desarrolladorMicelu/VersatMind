@@ -12,6 +12,14 @@ const EVENT_LABELS: Record<string, string> = {
   scheduler: "Tarea automática",
   meeting: "Reunión",
   login: "Inicio de sesión",
+  project_created: "Proyecto creado",
+  project_updated: "Proyecto editado",
+  project_archived: "Proyecto archivado",
+  project_member_added: "Miembro agregado",
+  project_member_updated: "Rol de proyecto cambiado",
+  project_member_removed: "Miembro removido",
+  project_source_added: "Fuente de proyecto agregada",
+  project_source_removed: "Fuente de proyecto removida",
 };
 
 const STATUS_LABELS: Record<string, string> = {

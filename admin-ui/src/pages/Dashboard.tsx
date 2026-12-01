@@ -9,6 +9,10 @@ const EVENT_BADGE: Record<string, string> = {
   interaction: "badge-indigo", tool_failure: "badge-red",
   unauthorized: "badge-amber", permission_denied: "badge-red",
   role_change: "badge-amber", scheduler: "badge-slate",
+  project_created: "badge-indigo", project_updated: "badge-indigo",
+  project_archived: "badge-slate", project_member_added: "badge-indigo",
+  project_member_updated: "badge-amber", project_member_removed: "badge-amber",
+  project_source_added: "badge-indigo", project_source_removed: "badge-amber",
 };
 
 interface ActivityLog {

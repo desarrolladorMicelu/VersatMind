@@ -14,6 +14,14 @@ const EVENT_TYPES = [
   { value: "permission_denied", label: eventLabel("permission_denied") },
   { value: "role_change", label: eventLabel("role_change") },
   { value: "scheduler", label: eventLabel("scheduler") },
+  { value: "project_created", label: eventLabel("project_created") },
+  { value: "project_updated", label: eventLabel("project_updated") },
+  { value: "project_archived", label: eventLabel("project_archived") },
+  { value: "project_member_added", label: eventLabel("project_member_added") },
+  { value: "project_member_updated", label: eventLabel("project_member_updated") },
+  { value: "project_member_removed", label: eventLabel("project_member_removed") },
+  { value: "project_source_added", label: eventLabel("project_source_added") },
+  { value: "project_source_removed", label: eventLabel("project_source_removed") },
 ];
 const STATUS_OPTIONS = [
   { value: "", label: "Todos" },
@@ -25,6 +33,10 @@ const EVENT_BADGE: Record<string, string> = {
   interaction: "badge-indigo", tool_failure: "badge-red",
   unauthorized: "badge-amber", permission_denied: "badge-red",
   role_change: "badge-amber", scheduler: "badge-slate",
+  project_created: "badge-indigo", project_updated: "badge-indigo",
+  project_archived: "badge-slate", project_member_added: "badge-indigo",
+  project_member_updated: "badge-amber", project_member_removed: "badge-amber",
+  project_source_added: "badge-indigo", project_source_removed: "badge-amber",
 };
 
 export default function Auditoria() {

@@ -638,3 +638,76 @@ export const meetingsApi = {
   audioUrl: (tenantId: number, id: number) =>
     `/api/admin/meetings/${id}/audio?tenant_id=${tenantId}`,
 };
+
+// -- Proyectos compartidos ----------------------------------------------------
+
+export type ProjectRole = "owner" | "editor" | "viewer";
+
+export interface ProjectMemberInfo {
+  portal_user_id: number;
+  username: string;
+  full_name: string | null;
+  role: ProjectRole;
+  tenant_role: string | null;
+}
+
+export interface ProjectSourceInfo {
+  id: number;
+  kind: string;
+  source_key: string;
+  display_name: string;
+}
+
+export interface ProjectSummary {
+  id: number;
+  tenant_id: number;
+  name: string;
+  description: string | null;
+  status: string;
+  my_role: ProjectRole;
+  can_manage: boolean;
+  can_chat: boolean;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface ProjectDetail extends ProjectSummary {
+  instructions: string | null;
+  created_by: number | null;
+  members: ProjectMemberInfo[];
+  sources: ProjectSourceInfo[];
+}
+
+export interface ProjectCandidate {
+  id: number;
+  username: string;
+  full_name: string | null;
+  role_name: string;
+}
+
+export const projectsApi = {
+  list: (tenantId: number) =>
+    api.get<ProjectSummary[]>("/projects", { params: { tenant_id: tenantId } }).then((r) => r.data),
+  create: (tenantId: number, payload: { name: string; description?: string; instructions?: string }) =>
+    api.post<ProjectDetail>("/projects", payload, { params: { tenant_id: tenantId } }).then((r) => r.data),
+  get: (tenantId: number, id: number) =>
+    api.get<ProjectDetail>(`/projects/${id}`, { params: { tenant_id: tenantId } }).then((r) => r.data),
+  update: (tenantId: number, id: number, payload: { name?: string; description?: string; instructions?: string }) =>
+    api.patch<ProjectDetail>(`/projects/${id}`, payload, { params: { tenant_id: tenantId } }).then((r) => r.data),
+  archive: (tenantId: number, id: number) =>
+    api.post(`/projects/${id}/archive`, null, { params: { tenant_id: tenantId } }).then((r) => r.data),
+  availableMembers: (tenantId: number, id: number) =>
+    api.get<ProjectCandidate[]>(`/projects/${id}/available-members`, { params: { tenant_id: tenantId } }).then((r) => r.data),
+  addMember: (tenantId: number, id: number, portalUserId: number, role: ProjectRole) =>
+    api.post<ProjectDetail>(`/projects/${id}/members`, { portal_user_id: portalUserId, role }, { params: { tenant_id: tenantId } }).then((r) => r.data),
+  updateMember: (tenantId: number, id: number, portalUserId: number, role: ProjectRole) =>
+    api.patch<ProjectDetail>(`/projects/${id}/members/${portalUserId}`, { role }, { params: { tenant_id: tenantId } }).then((r) => r.data),
+  removeMember: (tenantId: number, id: number, portalUserId: number) =>
+    api.delete<ProjectDetail>(`/projects/${id}/members/${portalUserId}`, { params: { tenant_id: tenantId } }).then((r) => r.data),
+  availableSources: (tenantId: number, id: number) =>
+    api.get<ProjectSourceInfo[]>(`/projects/${id}/available-sources`, { params: { tenant_id: tenantId } }).then((r) => r.data),
+  addSource: (tenantId: number, id: number, dataSourceId: number) =>
+    api.post<ProjectDetail>(`/projects/${id}/sources`, { data_source_id: dataSourceId }, { params: { tenant_id: tenantId } }).then((r) => r.data),
+  removeSource: (tenantId: number, id: number, sourceId: number) =>
+    api.delete<ProjectDetail>(`/projects/${id}/sources/${sourceId}`, { params: { tenant_id: tenantId } }).then((r) => r.data),
+};

@@ -26,6 +26,8 @@ class ChatIdentity:
     role_ids: frozenset[int]
     permissions: frozenset[str]
     policy: SourcePolicy
+    portal_user_id: int | None = None
+    display_name: str | None = None
 
 
 async def resolve_chat_identity(
@@ -44,6 +46,7 @@ async def resolve_chat_identity(
                 role_ids=frozenset(),
                 permissions=frozenset(p.value for p in Permission),
                 policy=empty_policy(),
+                display_name=auth.get("username") or str(auth.get("sub") or "admin"),
             )
         admin_role = (await session.execute(
             select(Role).where(Role.tenant_id == tid, Role.name == "admin").limit(1)
@@ -55,6 +58,7 @@ async def resolve_chat_identity(
                 role_ids=frozenset(),
                 permissions=frozenset(p.value for p in Permission),
                 policy=empty_policy(),
+                display_name=auth.get("username") or str(auth.get("sub") or "admin"),
             )
         permissions = await load_permissions_for_roles(session, {admin_role.id})
         policy = await load_source_policy(session, {admin_role.id}, tid)
@@ -64,6 +68,7 @@ async def resolve_chat_identity(
             role_ids=frozenset({admin_role.id}),
             permissions=permissions,
             policy=policy,
+            display_name=auth.get("username") or str(auth.get("sub") or "admin"),
         )
 
     if role == "portal_user":
@@ -87,6 +92,8 @@ async def resolve_chat_identity(
             role_ids=frozenset({role_obj.id}),
             permissions=permissions,
             policy=policy,
+            portal_user_id=portal_user_id,
+            display_name=portal.full_name or portal.username,
         )
 
     raise HTTPException(status_code=403, detail="Acceso no permitido")

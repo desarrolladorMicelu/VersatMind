@@ -225,6 +225,10 @@ app.include_router(portal_users_router)
 from mind.admin.tenant_databases import router as tenant_databases_router
 app.include_router(tenant_databases_router)
 
+# Proyectos compartidos del chat
+from mind.projects.routes import router as projects_router
+app.include_router(projects_router)
+
 # Integraciones OAuth (Outlook / Google: correo y calendario)
 from mind.integrations.routes import router as integrations_router
 app.include_router(integrations_router)

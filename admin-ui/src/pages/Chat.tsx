@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -9,7 +9,8 @@ import {
   LayoutDashboard, LogOut, Menu, MessageSquare, MoreHorizontal,
   PanelLeftClose, PanelLeftOpen, Plus, Send, Settings, Square, Trash2, X,
 } from "lucide-react";
-import api from "../lib/api";
+import api, { projectsApi, type ProjectSummary } from "../lib/api";
+import { ProjectsPanel, ProjectSettings } from "../components/ProjectPanels";
 import { useAuth } from "../contexts/AuthContext";
 import { useTenant } from "../contexts/TenantContext";
 import "../chat.css";
@@ -17,6 +18,7 @@ import "../chat.css";
 interface Conversation {
   id: number;
   title: string;
+  project_id: number | null;
   created_at: string | null;
   updated_at: string | null;
 }
@@ -43,6 +45,7 @@ interface ReportMeta {
 interface ChatMessage {
   role: "user" | "assistant";
   content: string;
+  author_name?: string | null;
   tools?: ToolEvent[];
   reports?: ReportMeta[];
   streaming?: boolean;
@@ -66,7 +69,7 @@ function ReportCard({ report }: { report: ReportMeta }) {
         <div className="vc-report-copy">
           <p className="vc-report-title">{report.title}</p>
           <p className="vc-report-meta">
-            {report.type} · {report.period}
+            {report.type} Â· {report.period}
           </p>
         </div>
       </div>
@@ -106,9 +109,9 @@ type Panel = "config" | "projects" | null;
 
 const SUGGESTIONS = [
   { title: "Resumen de ventas", text: "Dame el resumen de ventas de este mes por canal." },
-  { title: "Margen del mes", text: "¿Cómo estuvo el margen este mes comparado con el anterior?" },
-  { title: "Productos top", text: "Muéstrame los 10 productos más vendidos del mes." },
-  { title: "Indicadores del mes", text: "¿Cómo van los indicadores de este mes?" },
+  { title: "Margen del mes", text: "Â¿CÃ³mo estuvo el margen este mes comparado con el anterior?" },
+  { title: "Productos top", text: "MuÃ©strame los 10 productos mÃ¡s vendidos del mes." },
+  { title: "Indicadores del mes", text: "Â¿CÃ³mo van los indicadores de este mes?" },
 ];
 
 function fmtWhen(iso: string | null): string {
@@ -133,6 +136,8 @@ export default function Chat() {
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
+  const [activeProject, setActiveProject] = useState<ProjectSummary | null>(null);
+  const [projectSettingsId, setProjectSettingsId] = useState<number | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -144,6 +149,12 @@ export default function Chat() {
     queryKey: ["chat-convs", tenantId],
     queryFn: () => api.get<Conversation[]>("/chat/conversations", { params: { tenant_id: tenantId } }).then((r) => r.data),
     enabled: tenantId !== null,
+  });
+
+  const { data: projects = [] } = useQuery({
+    queryKey: ["projects", tenantId],
+    queryFn: () => projectsApi.list(tenantId as number),
+    enabled: tenantId !== null && isPortalUser,
   });
 
   useEffect(() => {
@@ -230,7 +241,7 @@ export default function Chat() {
         updateLastAssistant((m) => ({ ...m, streaming: false }));
         break;
       case "error":
-        setError(evt.message ?? "Ocurrió un error.");
+        setError(evt.message ?? "OcurriÃ³ un error.");
         updateLastAssistant((m) => ({ ...m, streaming: false }));
         break;
     }
@@ -239,6 +250,10 @@ export default function Chat() {
   const send = async (raw?: string) => {
     const text = (raw ?? input).trim();
     if (!text || streaming || !tenantId) return;
+    if (activeProject && !activeProject.can_chat) {
+      setError("Tu rol en este proyecto es de solo lectura.");
+      return;
+    }
     setError("");
     setInput("");
     setSidebarOpen(false);
@@ -247,19 +262,23 @@ export default function Chat() {
     let convId = activeId;
     try {
       if (!convId) {
-        const r = await api.post<Conversation>("/chat/conversations", {}, { params: { tenant_id: tenantId } });
+        const r = await api.post<Conversation>(
+          "/chat/conversations",
+          { project_id: activeProject?.id ?? null },
+          { params: { tenant_id: tenantId } },
+        );
         convId = r.data.id;
         justCreatedRef.current = true;
         setActiveId(convId);
       }
     } catch {
-      setError("No se pudo crear la conversación.");
+      setError("No se pudo crear la conversaciÃ³n.");
       return;
     }
 
     setMessages((prev) => [
       ...prev,
-      { role: "user", content: text },
+      { role: "user", content: text, author_name: activeProject ? username : null },
       { role: "assistant", content: "", tools: [], streaming: true },
     ]);
     setStreaming(true);
@@ -296,7 +315,7 @@ export default function Chat() {
       }
     } catch (e) {
       if ((e as Error)?.name !== "AbortError") {
-        setError("Se perdió la conexión con el agente. Intenta de nuevo.");
+        setError("Se perdiÃ³ la conexiÃ³n con el agente. Intenta de nuevo.");
         updateLastAssistant((m) => ({ ...m, streaming: false }));
       }
     } finally {
@@ -315,6 +334,7 @@ export default function Chat() {
   };
 
   const newConversation = () => {
+    if (activeProject && !activeProject.can_chat) return;
     stop();
     setActiveId(null);
     setMessages([]);
@@ -324,14 +344,43 @@ export default function Chat() {
     inputRef.current?.focus();
   };
 
+  const openProject = (project: ProjectSummary) => {
+    stop();
+    setActiveProject(project);
+    setProjectSettingsId(null);
+    setActiveId(null);
+    setMessages([]);
+    setError("");
+    setSidebarOpen(false);
+    setMenuOpen(false);
+    qc.invalidateQueries({ queryKey: ["chat-convs", tenantId] });
+  };
+
+  const leaveProject = () => {
+    stop();
+    setActiveProject(null);
+    setProjectSettingsId(null);
+    setActiveId(null);
+    setMessages([]);
+    setError("");
+  };
+
   const removeConversation = async (id: number) => {
-    if (!window.confirm("¿Eliminar esta conversación?")) return;
+    if (!window.confirm("Â¿Eliminar esta conversaciÃ³n?")) return;
     await api.delete(`/chat/conversations/${id}`, { params: { tenant_id: tenantId } });
     if (activeId === id) { setActiveId(null); setMessages([]); }
     qc.invalidateQueries({ queryKey: ["chat-convs", tenantId] });
   };
 
   const openConversation = (id: number) => {
+    const conv = conversations.find((c) => c.id === id);
+    if (conv?.project_id) {
+      const project = projects.find((p) => p.id === conv.project_id);
+      if (!project) return;
+      setActiveProject(project);
+    } else {
+      setActiveProject(null);
+    }
     setActiveId(id);
     setSidebarOpen(false);
     setMenuOpen(false);
@@ -341,6 +390,8 @@ export default function Chat() {
     const tenant = tenants.find((t) => t.id === id);
     if (!tenant) return;
     setActiveTenant(tenant);
+    setActiveProject(null);
+    setProjectSettingsId(null);
     setActiveId(null);
     setMessages([]);
     setError("");
@@ -357,6 +408,10 @@ export default function Chat() {
   };
 
   const activeConversation = conversations.find((c) => c.id === activeId);
+  const visibleConversations = activeProject
+    ? conversations.filter((c) => c.project_id === activeProject.id)
+    : conversations.filter((c) => c.project_id === null);
+  const canWrite = !activeProject || activeProject.can_chat;
   const showEmpty = messages.length === 0;
   const showPanel = !isPortalUser || isPortalAdmin;
   const goToPanel = () => {
@@ -381,7 +436,7 @@ export default function Chat() {
           </p>
           {isPortalUser ? (
             <button className="btn-secondary" onClick={async () => { await logout(); navigate("/login"); }}>
-              <LogOut size={14} /> Cerrar sesión
+              <LogOut size={14} /> Cerrar sesiÃ³n
             </button>
           ) : (
             <button className="btn-secondary" onClick={() => navigate("/")}>
@@ -409,69 +464,116 @@ export default function Chat() {
           <button
             className="vc-collapse"
             onClick={() => setCollapsed((v) => !v)}
-            title={collapsed ? "Expandir menú" : "Colapsar menú"}
-            aria-label={collapsed ? "Expandir menú" : "Colapsar menú"}
+            title={collapsed ? "Expandir menÃº" : "Colapsar menÃº"}
+            aria-label={collapsed ? "Expandir menÃº" : "Colapsar menÃº"}
           >
             {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
           </button>
           <button
             className="vc-mobile-close"
             onClick={() => setSidebarOpen(false)}
-            aria-label="Cerrar menú"
+            aria-label="Cerrar menÃº"
           >
             <X size={18} />
           </button>
         </div>
 
         <div className="vc-side-body">
-          <button className="vc-new" onClick={newConversation} title="Nueva conversación">
+          <button
+            className="vc-new"
+            onClick={newConversation}
+            title={canWrite ? "Nueva conversaciÃ³n" : "Solo lectura en este proyecto"}
+            disabled={!canWrite}
+          >
             <Plus size={16} />
-            <span>Nueva conversación</span>
+            <span>Nueva conversaciÃ³n</span>
           </button>
 
-          <nav className="vc-nav" aria-label="Navegación del chat">
+          <nav className="vc-nav" aria-label="NavegaciÃ³n del chat">
             <button className="vc-nav-item" onClick={() => setCollapsed(false)} title="Historial">
               <History className="vc-nav-icon" size={16} />
               <span className="vc-nav-label">Historial</span>
             </button>
-            <button className="vc-nav-item" onClick={() => openPanel("projects")} title="Proyectos">
-              <Folder className="vc-nav-icon" size={16} />
-              <span className="vc-nav-label">Proyectos</span>
-              <span className="vc-nav-badge">Pronto</span>
-            </button>
-            <button className="vc-nav-item" onClick={() => openPanel("config")} title="Configuración">
+            {isPortalUser && (
+              <button
+                className={`vc-nav-item ${activeProject ? "active" : ""}`}
+                onClick={() => openPanel("projects")}
+                title="Proyectos"
+              >
+                <Folder className="vc-nav-icon" size={16} />
+                <span className="vc-nav-label">Proyectos</span>
+                <span className="vc-nav-badge">{projects.length}</span>
+              </button>
+            )}
+            <button className="vc-nav-item" onClick={() => openPanel("config")} title="ConfiguraciÃ³n">
               <Settings className="vc-nav-icon" size={16} />
-              <span className="vc-nav-label">Configuración</span>
+              <span className="vc-nav-label">ConfiguraciÃ³n</span>
             </button>
             {showPanel && (
               <>
                 <div className="vc-nav-sep" />
                 <button className="vc-nav-item" onClick={goToPanel} title="Volver al panel">
                   <LayoutDashboard className="vc-nav-icon" size={16} />
-                  <span className="vc-nav-label">Panel de administración</span>
+                  <span className="vc-nav-label">Panel de administraciÃ³n</span>
                 </button>
               </>
             )}
           </nav>
 
+          {isPortalUser && (
+            <>
+              <div className="vc-side-section">
+                <span>Proyectos</span>
+                <button
+                  className="vc-side-project-add"
+                  onClick={() => openPanel("projects")}
+                  title="Nuevo proyecto"
+                >
+                  <Plus size={13} />
+                </button>
+              </div>
+              <div className="vc-side-project-list">
+                {projects.length === 0 ? (
+                  <p className="vc-side-empty">Crea un proyecto para compartir chats.</p>
+                ) : (
+                  projects.map((project) => (
+                    <button
+                      key={project.id}
+                      className={`vc-side-project ${activeProject?.id === project.id ? "active" : ""}`}
+                      onClick={() => openProject(project)}
+                      title={project.name}
+                    >
+                      <Folder size={13} />
+                      <span className="vc-side-project-name">{project.name}</span>
+                    </button>
+                  ))
+                )}
+              </div>
+            </>
+          )}
+
           <div className="vc-side-section">
-            <span>Recientes</span>
-            <span>{conversations.length}</span>
+            <span>{activeProject ? "Conversaciones del proyecto" : "Recientes"}</span>
+            <span>{visibleConversations.length}</span>
           </div>
           <div className="vc-conv-list">
-            {conversations.length === 0 ? (
-              <p className="vc-side-empty">Tus conversaciones aparecerán aquí.</p>
+            {visibleConversations.length === 0 ? (
+              <p className="vc-side-empty">
+                {activeProject
+                  ? "AÃºn no hay conversaciones en este proyecto."
+                  : "Tus conversaciones aparecerÃ¡n aquÃ­."}
+              </p>
             ) : (
-              conversations.map((c) => (
+              visibleConversations.map((c) => (
                 <button
                   key={c.id}
                   className={`vc-conv ${activeId === c.id ? "active" : ""}`}
                   onClick={() => openConversation(c.id)}
-                  title={c.title || "Nueva conversación"}
+                  title={c.title || "Nueva conversaciÃ³n"}
                 >
                   <MessageSquare className="vc-conv-icon" size={14} />
                   <span className="vc-conv-text">
-                    <span className="vc-conv-title">{c.title || "Nueva conversación"}</span>
+                    <span className="vc-conv-title">{c.title || "Nueva conversaciÃ³n"}</span>
                     <span className="vc-conv-date">{fmtWhen(c.updated_at)}</span>
                   </span>
                 </button>
@@ -493,27 +595,34 @@ export default function Chat() {
 
       <div className="vc-main">
         <header className="vc-header">
-          <button className="vc-menu-btn" onClick={() => setSidebarOpen(true)} aria-label="Abrir menú">
+          <button className="vc-menu-btn" onClick={() => setSidebarOpen(true)} aria-label="Abrir menÃº">
             <Menu size={18} />
           </button>
 
           {showPanel && (
-            <button className="vc-back" onClick={goToPanel} title="Volver al panel de administración">
+            <button className="vc-back" onClick={goToPanel} title="Volver al panel de administraciÃ³n">
               <ArrowLeft size={16} />
               <span>Panel</span>
             </button>
           )}
 
           <div className="vc-header-info">
-            <div className="vc-header-title">{activeConversation?.title || "Nueva conversación"}</div>
-            <div className="vc-header-sub">Asistente de {activeTenant?.name ?? "tu empresa"}</div>
+            <div className="vc-header-title">
+              {activeConversation?.title
+                || (activeProject ? `Nueva conversaciÃ³n en ${activeProject.name}` : "Nueva conversaciÃ³n")}
+            </div>
+            <div className="vc-header-sub">
+              {activeProject
+                ? `Proyecto Â· ${activeTenant?.name ?? "tu empresa"}`
+                : `Asistente de ${activeTenant?.name ?? "tu empresa"}`}
+            </div>
           </div>
 
           <div className="vc-header-actions" ref={menuRef}>
             <button
               className="vc-icon-btn"
               onClick={() => setMenuOpen((v) => !v)}
-              aria-label="Más opciones"
+              aria-label="MÃ¡s opciones"
               aria-expanded={menuOpen}
             >
               <MoreHorizontal size={18} />
@@ -521,48 +630,87 @@ export default function Chat() {
             {menuOpen && (
               <div className="vc-menu-pop">
                 <button className="vc-menu-item" onClick={newConversation}>
-                  <Plus size={14} /> Nueva conversación
+                  <Plus size={14} /> Nueva conversaciÃ³n
                 </button>
-                {activeId !== null && (
+                {activeId !== null && (!activeProject || activeProject.can_manage) && (
                   <button
                     className="vc-menu-item danger"
                     onClick={() => { setMenuOpen(false); removeConversation(activeId); }}
                   >
-                    <Trash2 size={14} /> Eliminar conversación
+                    <Trash2 size={14} /> Eliminar conversaciÃ³n
                   </button>
                 )}
                 <div className="vc-menu-sep" />
                 <button className="vc-menu-item" onClick={() => openPanel("config")}>
-                  <Settings size={14} /> Configuración
+                  <Settings size={14} /> ConfiguraciÃ³n
                 </button>
               </div>
             )}
           </div>
         </header>
 
+        {activeProject && (
+          <div className="vc-project-bar">
+            <Folder size={15} className="vc-project-bar-icon" />
+            <div className="vc-project-bar-copy">
+              <span className="vc-project-bar-name">{activeProject.name}</span>
+              <span className="vc-project-bar-meta">
+                {activeProject.my_role === "owner"
+                  ? "Propietario"
+                  : activeProject.my_role === "editor"
+                    ? "Editor"
+                    : "Solo lectura"}
+              </span>
+            </div>
+            <button
+              className="vc-icon-btn"
+              onClick={() => setProjectSettingsId(activeProject.id)}
+              title="Miembros, fuentes e instrucciones"
+              aria-label="Configurar proyecto"
+            >
+              <Settings size={15} />
+            </button>
+            <button className="vc-btn-quiet" onClick={leaveProject}>
+              Salir
+            </button>
+          </div>
+        )}
+
         <div className="vc-messages" ref={scrollerRef}>
           {showEmpty ? (
             <div className="vc-empty">
               <div className="vc-empty-mark">M</div>
-              <h1 className="vc-empty-title">¿En qué puedo ayudarte?</h1>
+              <h1 className="vc-empty-title">
+                {activeProject ? activeProject.name : "Â¿En quÃ© puedo ayudarte?"}
+              </h1>
               <p className="vc-empty-sub">
-                Pregunta por ventas, márgenes, inventario o cualquier dato de tu negocio.
-                Consulto tus fuentes en tiempo real.
+                {activeProject
+                  ? activeProject.can_chat
+                    ? "Este chat es compartido con el equipo del proyecto y sigue sus instrucciones y fuentes."
+                    : "Tu rol en este proyecto es de solo lectura. Puedes consultar las conversaciones existentes."
+                  : "Pregunta por ventas, mÃ¡rgenes, inventario o cualquier dato de tu negocio. Consulto tus fuentes en tiempo real."}
               </p>
-              <div className="vc-suggestions">
-                {SUGGESTIONS.map((s) => (
-                  <button key={s.title} className="vc-suggestion" onClick={() => send(s.text)}>
-                    <span className="vc-suggestion-title">{s.title}</span>
-                    <span className="vc-suggestion-text">{s.text}</span>
-                  </button>
-                ))}
-              </div>
+              {canWrite && (
+                <div className="vc-suggestions">
+                  {SUGGESTIONS.map((s) => (
+                    <button key={s.title} className="vc-suggestion" onClick={() => send(s.text)}>
+                      <span className="vc-suggestion-title">{s.title}</span>
+                      <span className="vc-suggestion-text">{s.text}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
             <div className="vc-thread">
               {messages.map((m, i) =>
                 m.role === "user" ? (
                   <div className="vc-row user" key={i}>
+                    {activeProject && (
+                      <div className={`vc-project-author ${m.author_name === username ? "self" : ""}`}>
+                        {m.author_name || "Miembro del proyecto"}
+                      </div>
+                    )}
                     <div className="vc-bubble-user">{m.content}</div>
                   </div>
                 ) : (
@@ -587,7 +735,7 @@ export default function Chat() {
                         </div>
                       ) : (
                         m.streaming && !m.reports?.length && (
-                          <p className="vc-thinking-label">{stage || "Pensando…"}</p>
+                          <p className="vc-thinking-label">{stage || "Pensandoâ€¦"}</p>
                         )
                       )}
 
@@ -609,9 +757,10 @@ export default function Chat() {
               <textarea
                 ref={inputRef}
                 className="vc-input"
-                placeholder="Escribe un mensaje…"
+                placeholder={canWrite ? "Escribe un mensajeâ€¦" : "Solo lectura en este proyecto"}
                 value={input}
                 rows={1}
+                disabled={!canWrite}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={onKeyDown}
               />
@@ -623,7 +772,7 @@ export default function Chat() {
                 <button
                   className="vc-send"
                   onClick={() => send()}
-                  disabled={!input.trim()}
+                  disabled={!input.trim() || !canWrite}
                   title="Enviar"
                   aria-label="Enviar mensaje"
                 >
@@ -631,7 +780,7 @@ export default function Chat() {
                 </button>
               )}
             </div>
-            <p className="vc-hint">Mind puede cometer errores. Verifica la información importante.</p>
+            <p className="vc-hint">Mind puede cometer errores. Verifica la informaciÃ³n importante.</p>
           </div>
         </div>
       </div>
@@ -641,10 +790,10 @@ export default function Chat() {
           <div className="vc-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
             <div className="vc-modal-head">
               <div>
-                <h2 className="vc-modal-title">{panel === "config" ? "Configuración" : "Proyectos"}</h2>
+                <h2 className="vc-modal-title">{panel === "config" ? "ConfiguraciÃ³n" : "Proyectos"}</h2>
                 <p className="vc-modal-sub">
                   {panel === "config"
-                    ? (isPortalUser ? "Cuenta, tienda activa y sesión." : "Cuenta, cliente activo y acceso al panel.")
+                    ? (isPortalUser ? "Cuenta, tienda activa y sesiÃ³n." : "Cuenta, cliente activo y acceso al panel.")
                     : "Un espacio para organizar tus conversaciones."}
                 </p>
               </div>
@@ -708,26 +857,56 @@ export default function Chat() {
                     className="btn-ghost"
                     onClick={async () => { await logout(); navigate("/login"); }}
                   >
-                    <LogOut size={14} /> Cerrar sesión
+                    <LogOut size={14} /> Cerrar sesiÃ³n
                   </button>
                 </div>
               </>
             ) : (
-              <>
-                <div className="vc-modal-body">
-                  <div className="vc-project-note">
-                    <Folder size={18} />
-                    <div>
-                      Muy pronto podrás agrupar conversaciones por cliente, iniciativa o equipo.
-                      El acceso ya está reservado en la barra lateral.
-                    </div>
-                  </div>
-                </div>
-                <div className="vc-modal-actions">
-                  <button className="btn-secondary" onClick={() => setPanel(null)}>Entendido</button>
-                </div>
-              </>
+              <ProjectsPanel
+                tenantId={tenantId}
+                activeProjectId={activeProject?.id ?? null}
+                onOpenProject={openProject}
+                onClose={() => setPanel(null)}
+              />
             )}
+          </div>
+        </div>
+      )}
+
+      {projectSettingsId !== null && (
+        <div className="vc-modal-backdrop" onClick={() => setProjectSettingsId(null)}>
+          <div
+            className="vc-modal wide"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className="vc-modal-head">
+              <div>
+                <h2 className="vc-modal-title">Proyecto</h2>
+                <p className="vc-modal-sub">
+                  Instrucciones, miembros y fuentes compartidas.
+                </p>
+              </div>
+              <button className="vc-icon-btn" onClick={() => setProjectSettingsId(null)} aria-label="Cerrar">
+                <X size={18} />
+              </button>
+            </div>
+            <ProjectSettings
+              tenantId={tenantId}
+              projectId={projectSettingsId}
+              onClose={() => setProjectSettingsId(null)}
+              onChanged={(detail) => {
+                setActiveProject((current) => current && current.id === detail.id ? { ...current, ...detail } : current);
+              }}
+              onArchived={() => {
+                setActiveProject(null);
+                setActiveId(null);
+                setMessages([]);
+                qc.invalidateQueries({ queryKey: ["projects", tenantId] });
+                qc.invalidateQueries({ queryKey: ["chat-convs", tenantId] });
+              }}
+            />
           </div>
         </div>
       )}

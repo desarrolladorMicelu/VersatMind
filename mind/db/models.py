@@ -268,6 +268,90 @@ class Membership(Base):
         return f"<Membership user={self.portal_user_id} tenant={self.tenant_id} role={self.role_id}>"
 
 
+class Project(Base):
+    """Espacio de trabajo compartido por miembros de una tienda."""
+    __tablename__ = "projects"
+    __table_args__ = (
+        Index("idx_projects_tenant_status", "tenant_id", "status", "updated_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    tenant_id: Mapped[int] = mapped_column(
+        ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    instructions: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(Text, default="active", nullable=False)
+    created_by: Mapped[int | None] = mapped_column(
+        ForeignKey("portal_users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+    def __repr__(self) -> str:
+        return f"<Project id={self.id} tenant_id={self.tenant_id} name={self.name!r}>"
+
+
+class ProjectMember(Base):
+    """Miembro de un proyecto y su rol dentro del espacio."""
+    __tablename__ = "project_members"
+    __table_args__ = (
+        UniqueConstraint("project_id", "portal_user_id", name="uq_project_member"),
+        Index("idx_project_members_user", "portal_user_id"),
+        CheckConstraint(
+            "role IN ('owner', 'editor', 'viewer')", name="ck_project_member_role"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False
+    )
+    portal_user_id: Mapped[int] = mapped_column(
+        ForeignKey("portal_users.id", ondelete="CASCADE"), nullable=False
+    )
+    role: Mapped[str] = mapped_column(Text, nullable=False)
+    added_by: Mapped[int | None] = mapped_column(
+        ForeignKey("portal_users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    def __repr__(self) -> str:
+        return f"<ProjectMember project={self.project_id} user={self.portal_user_id} role={self.role}>"
+
+
+class ProjectSource(Base):
+    """Fuente de datos habilitada dentro de un proyecto."""
+    __tablename__ = "project_sources"
+    __table_args__ = (
+        UniqueConstraint("project_id", "data_source_id", name="uq_project_source"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False
+    )
+    data_source_id: Mapped[int] = mapped_column(
+        ForeignKey("data_sources.id", ondelete="CASCADE"), nullable=False
+    )
+    added_by: Mapped[int | None] = mapped_column(
+        ForeignKey("portal_users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    def __repr__(self) -> str:
+        return f"<ProjectSource project={self.project_id} source={self.data_source_id}>"
+
+
 class User(Base):
     """Usuarios autorizados — scoped por tenant."""
     __tablename__ = "users"
@@ -368,6 +452,10 @@ class ConversationMessage(Base):
     content: Mapped[str] = mapped_column(Text, nullable=False)
     tool_name: Mapped[str | None] = mapped_column(Text, nullable=True)
     tool_call_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    author_portal_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("portal_users.id", ondelete="SET NULL"), nullable=True
+    )
+    author_name: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         nullable=False, server_default=func.now()
     )
@@ -418,6 +506,7 @@ class AuditLog(Base):
     __table_args__ = (
         Index("idx_audit_log_tenant_chat", "tenant_id", "chat_id", "timestamp_utc"),
         Index("idx_audit_log_timestamp", "timestamp_utc"),
+        Index("idx_audit_log_project", "project_id", "timestamp_utc"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -429,6 +518,9 @@ class AuditLog(Base):
         nullable=False, server_default=func.now()
     )
     chat_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    project_id: Mapped[int | None] = mapped_column(
+        ForeignKey("projects.id", ondelete="SET NULL"), nullable=True
+    )
     user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     request_content: Mapped[str | None] = mapped_column(Text, nullable=True)
     tool_invoked: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -815,11 +907,15 @@ class ChatConversation(Base):
     __table_args__ = (
         UniqueConstraint("tenant_id", "chat_id", name="uq_chat_conversations_tenant_chat"),
         Index("idx_chat_conversations_tenant_owner", "tenant_id", "owner", "updated_at"),
+        Index("idx_chat_conversations_project", "project_id", "updated_at"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     tenant_id: Mapped[int] = mapped_column(
         ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    project_id: Mapped[int | None] = mapped_column(
+        ForeignKey("projects.id", ondelete="SET NULL"), nullable=True
     )
     owner: Mapped[str] = mapped_column(Text, nullable=False)
     title: Mapped[str] = mapped_column(Text, nullable=False, default="Nueva conversación")

@@ -1,8 +1,9 @@
-"""
+﻿"""
 Tests de la interfaz web de chat: helpers de streaming y formato SSE.
 """
 from __future__ import annotations
 
+import pytest
 from types import SimpleNamespace
 
 from mind.agent.streaming import _filter_tools, tool_label
@@ -68,3 +69,30 @@ class TestWebChatId:
         ids = {WEB_CHAT_BASE - i for i in range(1, 4)}
         assert len(ids) == 3
         assert all(i < 0 for i in ids)
+
+class TestProjectInstructions:
+    @pytest.mark.asyncio
+    async def test_project_instructions_are_appended_to_system_prompt(self):
+        from mind.agent.streaming import _build_system_prompt
+        from mind.auth.data_policy import SourcePolicy
+
+        tenant = SimpleNamespace(
+            id=1,
+            slug="test",
+            external_db=None,
+            external_sheets=None,
+            external_excel=None,
+            external_alegra=None,
+            json_sources={},
+            report_config=None,
+        )
+        prompt = await _build_system_prompt(
+            None,
+            tenant,
+            "hola",
+            "BASE",
+            SourcePolicy(restricted=True, allowed=frozenset()),
+            project_instructions="Responde con tablas y cita el perÃ­odo.",
+        )
+        assert "## Instrucciones del proyecto" in prompt
+        assert "Responde con tablas" in prompt

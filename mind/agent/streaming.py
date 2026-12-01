@@ -1,9 +1,9 @@
-"""
-Versión en streaming del agente para la interfaz web de chat.
+﻿"""
+VersiÃ³n en streaming del agente para la interfaz web de chat.
 
-Reutiliza la misma lógica del orquestador (config por tenant, MCPs, base de
+Reutiliza la misma lÃ³gica del orquestador (config por tenant, MCPs, base de
 conocimiento, contexto temporal, permisos y herramientas) pero usa
-`stream=True` para emitir el texto token a token y notificar cuándo el agente
+`stream=True` para emitir el texto token a token y notificar cuÃ¡ndo el agente
 invoca una herramienta.
 
 Emite eventos (dicts) que el endpoint SSE serializa:
@@ -59,6 +59,7 @@ async def _build_system_prompt(
     message: str,
     base_prompt: str,
     policy: SourcePolicy | None = None,
+    project_instructions: str | None = None,
 ) -> str:
     """Inyecta MCPs/base de conocimiento/contexto temporal, igual que el orquestador."""
     from mind.auth.data_policy import empty_policy
@@ -76,21 +77,21 @@ async def _build_system_prompt(
             "1. USA SIEMPRE 'ejecutar_consulta' para responder preguntas sobre datos. "
             "NUNCA uses 'crear_tarea_programada' para consultas inmediatas.\n"
             "2. Siempre haz JOIN entre tablas relacionadas (FK) para mostrar nombres "
-            "legibles, NUNCA IDs numéricos.\n"
+            "legibles, NUNCA IDs numÃ©ricos.\n"
             "3. Usa SOLO los nombres de columna exactos del esquema.\n"
-            "4. Si un nombre de tabla o columna tiene MAYÚSCULAS o caracteres "
-            "especiales (ej: Usuarios, Tickets, Puntos_Clientes), escríbelo "
+            "4. Si un nombre de tabla o columna tiene MAYÃšSCULAS o caracteres "
+            "especiales (ej: Usuarios, Tickets, Puntos_Clientes), escrÃ­belo "
             "SIEMPRE entre comillas dobles en el SQL: \"Usuarios\". Sin comillas "
-            "PostgreSQL lo convierte a minúsculas y falla con 'relation ... does not exist'.\n"
+            "PostgreSQL lo convierte a minÃºsculas y falla con 'relation ... does not exist'.\n"
             "5. Si una columna es de tipo texto (character varying) pero su nombre y "
-            "valores sugieren que contiene números (ej: un campo llamado total, "
-            "cantidad, precio, monto, impuesto), conviértela ANTES de usarla con "
+            "valores sugieren que contiene nÃºmeros (ej: un campo llamado total, "
+            "cantidad, precio, monto, impuesto), conviÃ©rtela ANTES de usarla con "
             "SUM/AVG/COUNT, en el primer intento: CAST(columna AS numeric) o "
             "columna::numeric.\n"
-            "6. Refiérete ÚNICAMENTE a las tablas listadas en el esquema provisto. "
-            "No inventes ni asumas tablas que no estén en la lista.\n"
-            "7. Si una consulta falla, intenta una versión más simple antes de rendirte.\n"
-            "8. Los valores como status están en INGLÉS y MAYÚSCULAS; usa los exactos.\n"
+            "6. RefiÃ©rete ÃšNICAMENTE a las tablas listadas en el esquema provisto. "
+            "No inventes ni asumas tablas que no estÃ©n en la lista.\n"
+            "7. Si una consulta falla, intenta una versiÃ³n mÃ¡s simple antes de rendirte.\n"
+            "8. Los valores como status estÃ¡n en INGLÃ‰S y MAYÃšSCULAS; usa los exactos.\n"
             "Limita resultados con LIMIT."
         )
     elif schema_description and policy.restricted:
@@ -100,7 +101,7 @@ async def _build_system_prompt(
                 "\n\n## Base de datos externa del cliente\n\n"
                 "El usuario solo tiene acceso a estas tablas: "
                 f"{', '.join(allowed_tables)}.\n"
-                "Usa 'ejecutar_consulta' únicamente con esas tablas."
+                "Usa 'ejecutar_consulta' Ãºnicamente con esas tablas."
             )
 
     try:
@@ -113,7 +114,7 @@ async def _build_system_prompt(
     if sheets_description and policy.allows("sheets"):
         prompt += (
             "\n\n## Google Sheets del cliente\n\n"
-            "Tienes disponible una hoja de cálculo con este contenido:\n\n"
+            "Tienes disponible una hoja de cÃ¡lculo con este contenido:\n\n"
             f"{sheets_description}\n\n"
             "Para consultarla usa 'consultar_sheet' con el nombre exacto de la hoja."
         )
@@ -139,8 +140,8 @@ async def _build_system_prompt(
     if alegra_description and policy.allows("alegra"):
         prompt += (
             "\n\n" + alegra_description + "\n\n"
-            "Para consultarla usa 'consultar_alegra' con una descripción en lenguaje "
-            "natural. Sé específico con fechas y nombres."
+            "Para consultarla usa 'consultar_alegra' con una descripciÃ³n en lenguaje "
+            "natural. SÃ© especÃ­fico con fechas y nombres."
         )
 
     report_cfg = getattr(tenant, "report_config", None)
@@ -161,11 +162,11 @@ async def _build_system_prompt(
         if instructions:
             prompt += f"Instrucciones: {instructions}\n"
         prompt += (
-            "Para tableros o informes visuales, organiza la información en "
-            "secciones con título, encabezados, filas y un resumen ejecutivo, "
-            "y llama 'generar_informe_contable' con el período. En la web se "
-            "mostrará como tarjeta HTML con vista previa y descarga; en "
-            "Telegram se envía como PDF.\n"
+            "Para tableros o informes visuales, organiza la informaciÃ³n en "
+            "secciones con tÃ­tulo, encabezados, filas y un resumen ejecutivo, "
+            "y llama 'generar_informe_contable' con el perÃ­odo. En la web se "
+            "mostrarÃ¡ como tarjeta HTML con vista previa y descarga; en "
+            "Telegram se envÃ­a como PDF.\n"
         )
 
     try:
@@ -206,10 +207,18 @@ async def _build_system_prompt(
             prompt += (
                 "\n\n## Base de conocimiento del cliente\n\n"
                 f"{knowledge}\n\n"
-                "Usa esta información cuando sea relevante. No la contradigas."
+                "Usa esta informaciÃ³n cuando sea relevante. No la contradigas."
             )
     except Exception:
         pass
+
+    if project_instructions:
+        prompt += (
+            "\n\n## Instrucciones del proyecto\n\n"
+            f"{project_instructions}\n\n"
+            "Estas instrucciones son especÃ­ficas del proyecto activo y tienes que "
+            "cumplirlas en todas las respuestas de esta conversaciÃ³n."
+        )
 
     return prompt
 
@@ -277,8 +286,12 @@ async def stream_chat(
     forced_permissions: frozenset[str] | None = None,
     source_policy: SourcePolicy | None = None,
     role_ids: frozenset[int] | None = None,
+    project_instructions: str | None = None,
+    project_id: int | None = None,
+    author_portal_user_id: int | None = None,
+    author_name: str | None = None,
 ) -> AsyncGenerator[dict[str, Any], None]:
-    """Genera eventos del agente en streaming para una conversación."""
+    """Genera eventos del agente en streaming para una conversaciÃ³n."""
     from mind.config import settings
     from mind.agent.context import (
         load_history, append_messages, build_prompt, truncate_to_token_limit, Message,
@@ -298,7 +311,7 @@ async def stream_chat(
 
     set_tenant(tenant)
 
-    # Configuración dinámica del agente por tenant
+    # ConfiguraciÃ³n dinÃ¡mica del agente por tenant
     active_system_prompt = DEFAULT_SYSTEM_PROMPT
     active_model = settings.OPENAI_MODEL
     active_window = settings.CONVERSATION_WINDOW
@@ -319,7 +332,8 @@ async def stream_chat(
 
     policy = source_policy or empty_policy()
     active_system_prompt = await _build_system_prompt(
-        session, tenant, message, active_system_prompt, policy
+        session, tenant, message, active_system_prompt, policy,
+        project_instructions=project_instructions,
     )
 
     client = AsyncOpenAI(
@@ -372,7 +386,12 @@ async def stream_chat(
     active_system_prompt += "\n\n" + tool_catalog(tools)
     openai_messages[0] = {"role": "system", "content": active_system_prompt}
 
-    new_messages: list[Message] = [Message(role="user", content=message)]
+    new_messages: list[Message] = [Message(
+        role="user",
+        content=message,
+        author_portal_user_id=author_portal_user_id,
+        author_name=author_name,
+    )]
     final_text = ""
     usage_prompt = 0
     usage_completion = 0
@@ -400,7 +419,7 @@ async def stream_chat(
                     stream_options={"include_usage": True},
                 )
             except (APIError, TypeError):
-                # Algunos proveedores no soportan stream_options: reintentar sin él.
+                # Algunos proveedores no soportan stream_options: reintentar sin Ã©l.
                 stream = await client.chat.completions.create(
                     model=active_model,
                     messages=openai_messages,
@@ -486,13 +505,13 @@ async def stream_chat(
                     tool_result_str = json.dumps({
                         "error": True,
                         "mensaje": (
-                            "No tienes acceso a esa información. "
+                            "No tienes acceso a esa informaciÃ³n. "
                             "Si la necesitas, pide acceso a tu administrador."
                         ),
                     })
                     await log_permission_denied(
                         tool_name=tool_name, params=raw_args, reason=str(exc),
-                        chat_id=chat_id, tenant_id=tenant.id,
+                        chat_id=chat_id, tenant_id=tenant.id, project_id=project_id,
                         role_id=next(iter(role_ids or ()), None),
                         source_key=source_key_for_tool(tool_name),
                     )
@@ -503,17 +522,17 @@ async def stream_chat(
                     })
                     await log_tool_failure(
                         tool_name=tool_name, params=raw_args, error=str(exc),
-                        chat_id=chat_id, tenant_id=tenant.id,
+                        chat_id=chat_id, tenant_id=tenant.id, project_id=project_id,
                     )
                 except Exception as exc:
                     ok = False
                     logger.error("Error en herramienta %s tenant=%s: %s", tool_name, tenant.slug, exc)
                     tool_result_str = json.dumps({
-                        "error": True, "mensaje": "Ocurrió un error al ejecutar la herramienta.",
+                        "error": True, "mensaje": "OcurriÃ³ un error al ejecutar la herramienta.",
                     })
                     await log_tool_failure(
                         tool_name=tool_name, params=raw_args, error=str(exc),
-                        chat_id=chat_id, tenant_id=tenant.id,
+                        chat_id=chat_id, tenant_id=tenant.id, project_id=project_id,
                     )
 
                 yield {
@@ -539,23 +558,23 @@ async def stream_chat(
         else:
             final_text = (
                 "Lo siento, no pude completar tu solicitud en este momento. "
-                "Por favor intenta de nuevo con una solicitud más específica."
+                "Por favor intenta de nuevo con una solicitud mÃ¡s especÃ­fica."
             )
             new_messages.append(Message(role="assistant", content=final_text))
             yield {"type": "delta", "text": final_text}
 
     except APITimeoutError:
-        final_text = "La solicitud tardó demasiado. Por favor intenta de nuevo en unos momentos."
+        final_text = "La solicitud tardÃ³ demasiado. Por favor intenta de nuevo en unos momentos."
         new_messages.append(Message(role="assistant", content=final_text))
         yield {"type": "error", "message": final_text}
     except APIError as exc:
         logger.error("OpenAI API error tenant=%s chat_id=%s: %s", tenant.slug, chat_id, type(exc).__name__)
-        final_text = "Ocurrió un error procesando tu solicitud. Por favor intenta de nuevo."
+        final_text = "OcurriÃ³ un error procesando tu solicitud. Por favor intenta de nuevo."
         new_messages.append(Message(role="assistant", content=final_text))
         yield {"type": "error", "message": final_text}
     except Exception as exc:
         logger.error("Error inesperado tenant=%s chat_id=%s: %s", tenant.slug, chat_id, type(exc).__name__)
-        final_text = "Ocurrió un error inesperado. Por favor contacta al administrador."
+        final_text = "OcurriÃ³ un error inesperado. Por favor contacta al administrador."
         new_messages.append(Message(role="assistant", content=final_text))
         yield {"type": "error", "message": final_text}
 
@@ -587,7 +606,7 @@ async def stream_chat(
             tenant.slug, chat_id, type(exc).__name__,
         )
 
-    # Auditoría
+    # AuditorÃ­a
     try:
         await log_interaction(AuditRecord(
             event_type="interaction",
@@ -597,6 +616,7 @@ async def stream_chat(
             response_content=final_text,
             status="success",
             tenant_id=tenant.id,
+            project_id=project_id,
         ))
     except Exception:
         pass
