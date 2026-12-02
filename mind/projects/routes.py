@@ -252,7 +252,7 @@ async def update_project(
     if body.name is not None:
         name = body.name.strip()
         if not name:
-            raise HTTPException(status_code=422, detail="El nombre no puede estar vacÃ­o")
+            raise HTTPException(status_code=422, detail="El nombre no puede estar vacío")
         access.project.name = name
         changed.append("name")
     if body.description is not None:
@@ -309,7 +309,7 @@ async def add_member(
     access = await get_project_access(session, auth, project_id, tid)
     _require_manage(access)
     if body.role not in PROJECT_ROLES:
-        raise HTTPException(status_code=422, detail="Rol de proyecto invÃ¡lido")
+        raise HTTPException(status_code=422, detail="Rol de proyecto inválido")
     target = await session.get(PortalUser, body.portal_user_id)
     if target is None or not target.is_active:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
@@ -445,7 +445,7 @@ async def add_source(
         ).limit(1)
     )).first()
     if exists is not None:
-        raise HTTPException(status_code=409, detail="La fuente ya estÃ¡ en el proyecto")
+        raise HTTPException(status_code=409, detail="La fuente ya está en el proyecto")
     session.add(ProjectSource(
         project_id=project_id,
         data_source_id=source.id,

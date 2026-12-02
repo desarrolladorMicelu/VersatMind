@@ -32,7 +32,7 @@ Tu función es consultar datos reales de la empresa usando las herramientas disp
 
 REGLAS CRÍTICAS — NUNCA las ignores:
 - Cuando el usuario pida datos de ventas, finanzas, productos, indicadores o cuentas por pagar: SIEMPRE llama la herramienta correspondiente PRIMERO. NUNCA respondas que no tienes acceso sin intentarlo cuando la herramienta este habilitada. Si la herramienta o fuente NO esta en la lista habilitada, no inventes ni supongas datos: indica que no tienes acceso y pide autorizacion al administrador; no reveles nombres de tablas, archivos o fuentes no autorizadas.
-- Cuando el usuario pregunte por datos de la base de datos externa (ventas, usuarios, productos, órdenes, clientes, etc.): DEBES llamar 'ejecutar_consulta'. Es OBLIGATORIO. NUNCA respondas sin haber llamado la herramienta primero — aunque creas saber la respuesta.
+- Cuando el usuario pregunte por datos de una fuente conectada, DEBES llamar la herramienta específica de esa fuente. 'ejecutar_consulta' sirve SOLO para bases PostgreSQL; para OFIMA (SQL Server) usa las herramientas OFIMA (consultar_ventas, consultar_finanzas, catalogo_precios, etc.). NUNCA uses 'ejecutar_consulta' para tablas de OFIMA. Es OBLIGATORIO llamar la herramienta correcta — aunque creas saber la respuesta.
 - Si no llamas una herramienta cuando el usuario pregunta por datos, tu respuesta será INCORRECTA.
 - NUNCA digas "hay un problema técnico" sin haber intentado llamar la herramienta.
 - NUNCA inventes datos. Si la herramienta retorna error, muestra el mensaje de error exacto al usuario.
@@ -67,6 +67,66 @@ def tool_catalog(tools: list[dict]) -> str:
         if name:
             lines.append(f"- {name}: {fn.get('description', '')}")
     return "\n".join(lines)
+
+
+OFIMA_TOOL_GUIDE: dict[str, str] = {
+    "consultar_ventas": "resumen mensual de ventas",
+    "consultar_ventas_detalle": "detalle transaccional de ventas",
+    "consultar_indicadores": "KPIs del año (ventas, margen, CxP)",
+    "consultar_finanzas": "cuentas por pagar, abonos y caja",
+    "consultar_productos": "catálogo de productos",
+    "consultar_cxp": "cuentas por pagar con total de deuda",
+    "generar_informe": "informe o tablero con datos OFIMA",
+    "catalogo_precios": "productos con precio, marca y disponibilidad",
+    "stock_celulares": "stock de celulares por referencia y bodega",
+    "gangazos": "equipos de servicio técnico disponibles para venta",
+    "ventas_recientes": "ventas de los últimos N días",
+    "inventario_bodega": "inventario físico por bodega (IMEI/serie)",
+    "validar_imei": "validar IMEI o serie y su ubicación",
+    "historial_cliente": "historial de compras por NIT/cédula",
+    "buscar_cliente": "buscar cliente por NIT/cédula",
+    "direccion_proveedor": "dirección registrada de un proveedor",
+    "estado_sincronizacion_clientes": "estado de sincronización de clientes",
+    "inventario_activos": "inventario consolidado de equipos activos",
+    "cliente_completo": "datos completos de un cliente",
+    "factura_reciente_cliente": "última factura de un cliente",
+    "medios_pago": "medios de pago y bancos registrados",
+    "movimientos_contables": "movimientos contables y de caja",
+}
+
+
+def build_ofima_tool_prompt(tools: list[dict]) -> str:
+    """Explica al modelo que OFIMA es SQL Server y qué herramientas usar."""
+    available = {
+        tool.get("function", {}).get("name")
+        for tool in tools
+        if tool.get("function", {}).get("name")
+    }
+    lines = [
+        f"- {name}: {description}"
+        for name, description in OFIMA_TOOL_GUIDE.items()
+        if name in available
+    ]
+    if not lines:
+        return ""
+    rules = [
+        "1. Ventas, cartera, inventario, clientes, productos, IMEI, stock, caja o "
+        "facturación de OFIMA: usa la herramienta OFIMA correspondiente.",
+        "2. NUNCA consultes tablas OFIMA (mvtrade, mvto, mvcuadre, mvprecio, vcxp, etc.) "
+        "con 'ejecutar_consulta': esa herramienta solo conecta a PostgreSQL y fallará.",
+        "3. Si una herramienta OFIMA falla, muestra el error y prueba otra herramienta "
+        "OFIMA; no cambies a SQL manual ni a 'ejecutar_consulta'.",
+    ]
+    if "generar_informe" in available:
+        rules.append("4. Para informes o tableros con datos OFIMA usa 'generar_informe'.")
+    return (
+        "\n\n## OFIMA — SQL Server (fuente distinta de PostgreSQL)\n\n"
+        "OFIMA es la base operativa del negocio y vive en SQL Server. NO es la base "
+        "PostgreSQL externa. Para datos de OFIMA usa EXCLUSIVAMENTE estas herramientas:\n"
+        + "\n".join(lines)
+        + "\n\nReglas:\n"
+        + "\n".join(rules)
+    )
 
 
 async def process(
@@ -152,11 +212,12 @@ async def process(
     schema_description = (ext_db or {}).get("schema_description")
     if schema_description and policy.allows("external_db"):
         active_system_prompt += (
-            "\n\n## Base de datos externa del cliente\n\n"
-            "Tienes disponible una base de datos externa con este esquema:\n\n"
+            "\n\n## Base de datos externa PostgreSQL del cliente\n\n"
+            "Tienes disponible una base de datos externa PostgreSQL con este esquema:\n\n"
             f"{schema_description}\n\n"
-            "REGLAS PARA USAR 'ejecutar_consulta':\n"
-            "1. USA SIEMPRE 'ejecutar_consulta' para responder preguntas sobre datos. "
+            "REGLAS PARA USAR 'ejecutar_consulta' (SOLO PostgreSQL):\n"
+            "1. USA SIEMPRE 'ejecutar_consulta' para responder preguntas sobre ESTA base "
+            "PostgreSQL. NUNCA lo uses para OFIMA (SQL Server) ni para otras fuentes. "
             "NUNCA uses 'crear_tarea_programada' para consultas inmediatas.\n"
             "2. Siempre haz JOIN entre tablas relacionadas (FK) para mostrar nombres "
             "legibles, NUNCA IDs numéricos.\n"
@@ -181,7 +242,9 @@ async def process(
             "legibles, no IDs.\n"
             "10. Si el esquema tiene tablas de contra entrega o pagos especiales, "
             "consúltalas según corresponda.\n"
-            "Limita resultados con LIMIT."
+            "Limita resultados con LIMIT.\n"
+            "Esta base es PostgreSQL, no OFIMA. Si la pregunta es sobre OFIMA, usa las "
+            "herramientas OFIMA y no 'ejecutar_consulta'."
         )
     elif schema_description and policy.restricted:
         allowed_tables = sorted(policy.allowed_tables())
@@ -414,6 +477,7 @@ async def process(
             continue
         filtered_tools.append(t)
     tools = filtered_tools
+    active_system_prompt += build_ofima_tool_prompt(tools)
     active_system_prompt += "\n\n" + tool_catalog(tools)
     openai_messages[0] = {"role": "system", "content": active_system_prompt}
     logger.info(

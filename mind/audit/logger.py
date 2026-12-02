@@ -1,5 +1,5 @@
 ﻿"""
-Sistema de auditorÃ­a de Mind by Versat.
+Sistema de auditoría de Mind by Versat.
 Registra interacciones, accesos no autorizados y fallos en PostgreSQL.
 Nunca almacena secretos.
 Requisitos: 8.1-8.7, 9.6
@@ -42,7 +42,7 @@ def sanitize(text: str) -> str:
     """
     Reemplaza por [REDACTED] todos los valores sensibles.
     Idempotente: sanitize(sanitize(x)) == sanitize(x).
-    Propiedad 20 â€” Valida: Requisitos 8.5, 8.6
+    Propiedad 20 — Valida: Requisitos 8.5, 8.6
     """
     result = text
     for secret in _SECRET_VALUES:
@@ -59,7 +59,7 @@ def _truncate(text: str | None, max_chars: int) -> str | None:
 
 @dataclass
 class AuditRecord:
-    """Entrada del registro de auditorÃ­a."""
+    """Entrada del registro de auditoría."""
     event_type: str  # 'interaction' | 'unauthorized' | 'tool_failure' | 'scheduler'
     chat_id: int | None = None
     user_id: int | None = None
@@ -131,7 +131,7 @@ def _write_to_stderr(error_description: str, event_type: str) -> None:
 async def log_interaction(record: AuditRecord) -> None:
     """
     Persiste con reintentos (3 intentos, 2 s entre cada uno).
-    Si todos fallan escribe en stderr y no lanza excepciÃ³n.
+    Si todos fallan escribe en stderr y no lanza excepción.
     Requisitos: 8.1, 8.2, 8.7
     """
     last_error: str = ""
@@ -172,7 +172,7 @@ async def log_permission_denied(
     role_id: int | None = None,
     source_key: str | None = None,
 ) -> None:
-    """Registra un intento bloqueado por la polÃ­tica de acceso a datos."""
+    """Registra un intento bloqueado por la política de acceso a datos."""
     details = {
         "reason": reason,
         "role_id": role_id,

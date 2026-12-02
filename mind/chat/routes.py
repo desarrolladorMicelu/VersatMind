@@ -1,9 +1,9 @@
 ﻿"""
-Interfaz web de chat (tipo Claude) para el panel de administraciÃ³n.
+Interfaz web de chat (tipo Claude) para el panel de administración.
 
 - Conversaciones personales por (tenant, owner) y conversaciones compartidas
   por proyecto; la pertenencia al proyecto se valida en cada operación.
-- Cada conversaciÃ³n usa un chat_id sintÃ©tico para reutilizar el historial
+- Cada conversación usa un chat_id sintético para reutilizar el historial
   persistido como memoria del agente.
 - El endpoint de streaming (SSE) emite: status, tool, delta, done, error.
 """
@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/admin/chat", tags=["chat"])
 
-# Base sintÃ©tica para chat_ids de la web (fuera del rango de Telegram).
+# Base sintética para chat_ids de la web (fuera del rango de Telegram).
 WEB_CHAT_BASE = -9_000_000_000_000_000
 
 
@@ -304,7 +304,7 @@ async def chat_stream(
         from mind.agent.streaming import stream_chat
 
         if not message:
-            yield _sse({"type": "error", "message": "El mensaje estÃ¡ vacÃ­o."})
+            yield _sse({"type": "error", "message": "El mensaje está vacío."})
             return
         if _session_factory is None:
             yield _sse({"type": "error", "message": "Base de datos no disponible."})
@@ -370,7 +370,7 @@ async def chat_stream(
                     yield _sse(event)
             except Exception as exc:
                 logger.error("Error en stream de chat tenant=%s: %s", tid, exc)
-                yield _sse({"type": "error", "message": "OcurriÃ³ un error procesando la solicitud."})
+                yield _sse({"type": "error", "message": "Ocurrió un error procesando la solicitud."})
 
     return StreamingResponse(
         event_gen(),

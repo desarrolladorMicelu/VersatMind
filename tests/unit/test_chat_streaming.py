@@ -6,6 +6,7 @@ from __future__ import annotations
 import pytest
 from types import SimpleNamespace
 
+from mind.agent.orchestrator import build_ofima_tool_prompt
 from mind.agent.streaming import _filter_tools, tool_label
 from mind.chat.routes import WEB_CHAT_BASE, _sse
 
@@ -43,6 +44,22 @@ class TestToolFilter:
         tools = [_tool("consultar_ventas"), _tool("crear_tarea_programada")]
         names = [t["function"]["name"] for t in _filter_tools(tools, _tenant(ofima=True))]
         assert names == ["consultar_ventas", "crear_tarea_programada"]
+
+
+class TestOfimaToolPrompt:
+
+    def test_distinguishes_ofima_sqlserver_from_postgres(self):
+        prompt = build_ofima_tool_prompt([
+            _tool("consultar_ventas"),
+            _tool("ejecutar_consulta"),
+        ])
+        assert "OFIMA" in prompt
+        assert "SQL Server" in prompt
+        assert "consultar_ventas" in prompt
+        assert "ejecutar_consulta" in prompt
+
+    def test_empty_without_ofima_tools(self):
+        assert build_ofima_tool_prompt([_tool("ejecutar_consulta")]) == ""
 
 
 class TestToolLabel:
@@ -92,7 +109,7 @@ class TestProjectInstructions:
             "hola",
             "BASE",
             SourcePolicy(restricted=True, allowed=frozenset()),
-            project_instructions="Responde con tablas y cita el perÃ­odo.",
+            project_instructions="Responde con tablas y cita el período.",
         )
         assert "## Instrucciones del proyecto" in prompt
         assert "Responde con tablas" in prompt

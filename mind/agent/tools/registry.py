@@ -537,13 +537,17 @@ def _register_all_tools() -> None:
         permission=Permission.READ_EXTERNAL_DB,
         schema={
             "name": "ejecutar_consulta",
-            "description": "Ejecuta una consulta SQL SELECT en la base de datos externa del cliente.",
+            "description": "Ejecuta una consulta SQL SELECT en una base de datos externa PostgreSQL. "
+                           "NO sirve para OFIMA/SQL Server: para OFIMA usa consultar_ventas, "
+                           "consultar_finanzas, consultar_productos, catalogo_precios, "
+                           "ventas_recientes, movimientos_contables u otra herramienta OFIMA.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "base": {
                         "type": "string",
-                        "description": "Alias de la base de datos externa. Usa 'principal' si no se indica otra."
+                        "description": "Alias de una base PostgreSQL ('principal' = base externa principal). "
+                                       "No uses esta herramienta para OFIMA/SQL Server."
                     },
                     "sql": {
                         "type": "string",

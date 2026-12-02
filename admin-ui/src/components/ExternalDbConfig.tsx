@@ -133,7 +133,7 @@ function ExternalDbConfig({
     <div className="overflow-hidden rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)]">
       <div className="px-4 py-2.5 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-elevated)] flex items-center gap-2">
         <Database className="w-3 h-3 text-[var(--color-accent-strong)]" />
-        <span className="section-tag">BASE DE DATOS EXTERNA</span>
+        <span className="section-tag">BASE DE DATOS EXTERNA · POSTGRESQL</span>
       </div>
 
       <div className="p-4 grid grid-cols-2 gap-4">
@@ -148,7 +148,8 @@ function ExternalDbConfig({
             <option value="postgresql">PostgreSQL</option>
           </select>
           <p className="text-xs text-[var(--color-text)] mt-1.5">
-            Solo lectura — se ejecutan sentencias SELECT
+            Solo PostgreSQL, solo lectura. OFIMA (SQL Server) se configura en la sección
+            SQL Server OFIMA, no aquí.
           </p>
         </div>
 

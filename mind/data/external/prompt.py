@@ -33,15 +33,17 @@ async def build_extra_databases_prompt(
         else:
             body = "No hay descripción de esquema cargada. Consulta information_schema si es necesario."
         sections.append(
-            f"### Base de datos `{row.alias}` — {label}\n"
+            f"### Base de datos PostgreSQL `{row.alias}` — {label}\n"
             f"{body}\n"
             f"Usa 'ejecutar_consulta' con base='{row.alias}' para consultarla."
         )
     if not sections:
         return ""
     return (
-        "\n\n## Bases de datos externas adicionales\n\n"
-        "Cada bloque tiene un alias. Usa el parámetro `base` de 'ejecutar_consulta' "
-        "con el alias correspondiente; si no se indica, se usa 'principal'.\n\n"
+        "\n\n## Bases de datos externas adicionales (PostgreSQL)\n\n"
+        "Cada bloque es una base PostgreSQL distinta. Usa el parámetro `base` de "
+        "'ejecutar_consulta' con el alias correspondiente; si no se indica, se usa "
+        "'principal'. 'ejecutar_consulta' NO sirve para OFIMA/SQL Server: para OFIMA "
+        "usa las herramientas OFIMA correspondientes.\n\n"
         + "\n\n".join(sections)
     )

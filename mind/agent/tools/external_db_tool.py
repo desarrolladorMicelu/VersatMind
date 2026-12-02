@@ -50,4 +50,20 @@ async def ejecutar_consulta(sql: str, base: str = "principal") -> dict:
         }
     except Exception as exc:
         logger.warning("Error en ejecutar_consulta tenant=%s: %s", tenant.slug, exc)
-        return {"error": True, "mensaje": str(exc)}
+        message = str(exc)
+        relation_missing = (
+            "does not exist" in message.lower() or "no existe" in message.lower()
+        )
+        if alias in ("", "principal") and relation_missing:
+            if getattr(tenant, "sqlserver_host", None):
+                message += (
+                    " Si intentabas consultar OFIMA (SQL Server), 'ejecutar_consulta' no es "
+                    "la herramienta correcta: usa las herramientas OFIMA como "
+                    "consultar_ventas, consultar_finanzas, catalogo_precios o movimientos_contables."
+                )
+            else:
+                message += (
+                    " Si la tabla pertenece a OFIMA (SQL Server), este cliente no tiene OFIMA "
+                    "configurado en el tenant activo; revisa la configuración o el cliente seleccionado."
+                )
+        return {"error": True, "mensaje": message}

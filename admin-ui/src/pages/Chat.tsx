@@ -69,7 +69,7 @@ function ReportCard({ report }: { report: ReportMeta }) {
         <div className="vc-report-copy">
           <p className="vc-report-title">{report.title}</p>
           <p className="vc-report-meta">
-            {report.type} Â· {report.period}
+            {report.type} · {report.period}
           </p>
         </div>
       </div>
@@ -109,9 +109,9 @@ type Panel = "config" | "projects" | null;
 
 const SUGGESTIONS = [
   { title: "Resumen de ventas", text: "Dame el resumen de ventas de este mes por canal." },
-  { title: "Margen del mes", text: "Â¿CÃ³mo estuvo el margen este mes comparado con el anterior?" },
-  { title: "Productos top", text: "MuÃ©strame los 10 productos mÃ¡s vendidos del mes." },
-  { title: "Indicadores del mes", text: "Â¿CÃ³mo van los indicadores de este mes?" },
+  { title: "Margen del mes", text: "¿Cómo estuvo el margen este mes comparado con el anterior?" },
+  { title: "Productos top", text: "Muéstrame los 10 productos más vendidos del mes." },
+  { title: "Indicadores del mes", text: "¿Cómo van los indicadores de este mes?" },
 ];
 
 function fmtWhen(iso: string | null): string {
@@ -241,7 +241,7 @@ export default function Chat() {
         updateLastAssistant((m) => ({ ...m, streaming: false }));
         break;
       case "error":
-        setError(evt.message ?? "OcurriÃ³ un error.");
+        setError(evt.message ?? "Ocurrió un error.");
         updateLastAssistant((m) => ({ ...m, streaming: false }));
         break;
     }
@@ -272,7 +272,7 @@ export default function Chat() {
         setActiveId(convId);
       }
     } catch {
-      setError("No se pudo crear la conversaciÃ³n.");
+      setError("No se pudo crear la conversación.");
       return;
     }
 
@@ -315,7 +315,7 @@ export default function Chat() {
       }
     } catch (e) {
       if ((e as Error)?.name !== "AbortError") {
-        setError("Se perdiÃ³ la conexiÃ³n con el agente. Intenta de nuevo.");
+        setError("Se perdió la conexión con el agente. Intenta de nuevo.");
         updateLastAssistant((m) => ({ ...m, streaming: false }));
       }
     } finally {
@@ -366,7 +366,7 @@ export default function Chat() {
   };
 
   const removeConversation = async (id: number) => {
-    if (!window.confirm("Â¿Eliminar esta conversaciÃ³n?")) return;
+    if (!window.confirm("¿Eliminar esta conversación?")) return;
     await api.delete(`/chat/conversations/${id}`, { params: { tenant_id: tenantId } });
     if (activeId === id) { setActiveId(null); setMessages([]); }
     qc.invalidateQueries({ queryKey: ["chat-convs", tenantId] });
@@ -436,7 +436,7 @@ export default function Chat() {
           </p>
           {isPortalUser ? (
             <button className="btn-secondary" onClick={async () => { await logout(); navigate("/login"); }}>
-              <LogOut size={14} /> Cerrar sesiÃ³n
+              <LogOut size={14} /> Cerrar sesión
             </button>
           ) : (
             <button className="btn-secondary" onClick={() => navigate("/")}>
@@ -464,15 +464,15 @@ export default function Chat() {
           <button
             className="vc-collapse"
             onClick={() => setCollapsed((v) => !v)}
-            title={collapsed ? "Expandir menÃº" : "Colapsar menÃº"}
-            aria-label={collapsed ? "Expandir menÃº" : "Colapsar menÃº"}
+            title={collapsed ? "Expandir menú" : "Colapsar menú"}
+            aria-label={collapsed ? "Expandir menú" : "Colapsar menú"}
           >
             {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
           </button>
           <button
             className="vc-mobile-close"
             onClick={() => setSidebarOpen(false)}
-            aria-label="Cerrar menÃº"
+            aria-label="Cerrar menú"
           >
             <X size={18} />
           </button>
@@ -482,14 +482,14 @@ export default function Chat() {
           <button
             className="vc-new"
             onClick={newConversation}
-            title={canWrite ? "Nueva conversaciÃ³n" : "Solo lectura en este proyecto"}
+            title={canWrite ? "Nueva conversación" : "Solo lectura en este proyecto"}
             disabled={!canWrite}
           >
             <Plus size={16} />
-            <span>Nueva conversaciÃ³n</span>
+            <span>Nueva conversación</span>
           </button>
 
-          <nav className="vc-nav" aria-label="NavegaciÃ³n del chat">
+          <nav className="vc-nav" aria-label="Navegación del chat">
             <button className="vc-nav-item" onClick={() => setCollapsed(false)} title="Historial">
               <History className="vc-nav-icon" size={16} />
               <span className="vc-nav-label">Historial</span>
@@ -505,16 +505,16 @@ export default function Chat() {
                 <span className="vc-nav-badge">{projects.length}</span>
               </button>
             )}
-            <button className="vc-nav-item" onClick={() => openPanel("config")} title="ConfiguraciÃ³n">
+            <button className="vc-nav-item" onClick={() => openPanel("config")} title="Configuración">
               <Settings className="vc-nav-icon" size={16} />
-              <span className="vc-nav-label">ConfiguraciÃ³n</span>
+              <span className="vc-nav-label">Configuración</span>
             </button>
             {showPanel && (
               <>
                 <div className="vc-nav-sep" />
                 <button className="vc-nav-item" onClick={goToPanel} title="Volver al panel">
                   <LayoutDashboard className="vc-nav-icon" size={16} />
-                  <span className="vc-nav-label">Panel de administraciÃ³n</span>
+                  <span className="vc-nav-label">Panel de administración</span>
                 </button>
               </>
             )}
@@ -560,8 +560,8 @@ export default function Chat() {
             {visibleConversations.length === 0 ? (
               <p className="vc-side-empty">
                 {activeProject
-                  ? "AÃºn no hay conversaciones en este proyecto."
-                  : "Tus conversaciones aparecerÃ¡n aquÃ­."}
+                  ? "Aún no hay conversaciones en este proyecto."
+                  : "Tus conversaciones aparecerán aquí."}
               </p>
             ) : (
               visibleConversations.map((c) => (
@@ -569,11 +569,11 @@ export default function Chat() {
                   key={c.id}
                   className={`vc-conv ${activeId === c.id ? "active" : ""}`}
                   onClick={() => openConversation(c.id)}
-                  title={c.title || "Nueva conversaciÃ³n"}
+                  title={c.title || "Nueva conversación"}
                 >
                   <MessageSquare className="vc-conv-icon" size={14} />
                   <span className="vc-conv-text">
-                    <span className="vc-conv-title">{c.title || "Nueva conversaciÃ³n"}</span>
+                    <span className="vc-conv-title">{c.title || "Nueva conversación"}</span>
                     <span className="vc-conv-date">{fmtWhen(c.updated_at)}</span>
                   </span>
                 </button>
@@ -595,12 +595,12 @@ export default function Chat() {
 
       <div className="vc-main">
         <header className="vc-header">
-          <button className="vc-menu-btn" onClick={() => setSidebarOpen(true)} aria-label="Abrir menÃº">
+          <button className="vc-menu-btn" onClick={() => setSidebarOpen(true)} aria-label="Abrir menú">
             <Menu size={18} />
           </button>
 
           {showPanel && (
-            <button className="vc-back" onClick={goToPanel} title="Volver al panel de administraciÃ³n">
+            <button className="vc-back" onClick={goToPanel} title="Volver al panel de administración">
               <ArrowLeft size={16} />
               <span>Panel</span>
             </button>
@@ -609,11 +609,11 @@ export default function Chat() {
           <div className="vc-header-info">
             <div className="vc-header-title">
               {activeConversation?.title
-                || (activeProject ? `Nueva conversaciÃ³n en ${activeProject.name}` : "Nueva conversaciÃ³n")}
+                || (activeProject ? `Nueva conversación en ${activeProject.name}` : "Nueva conversación")}
             </div>
             <div className="vc-header-sub">
               {activeProject
-                ? `Proyecto Â· ${activeTenant?.name ?? "tu empresa"}`
+                ? `Proyecto · ${activeTenant?.name ?? "tu empresa"}`
                 : `Asistente de ${activeTenant?.name ?? "tu empresa"}`}
             </div>
           </div>
@@ -622,7 +622,7 @@ export default function Chat() {
             <button
               className="vc-icon-btn"
               onClick={() => setMenuOpen((v) => !v)}
-              aria-label="MÃ¡s opciones"
+              aria-label="Más opciones"
               aria-expanded={menuOpen}
             >
               <MoreHorizontal size={18} />
@@ -630,19 +630,19 @@ export default function Chat() {
             {menuOpen && (
               <div className="vc-menu-pop">
                 <button className="vc-menu-item" onClick={newConversation}>
-                  <Plus size={14} /> Nueva conversaciÃ³n
+                  <Plus size={14} /> Nueva conversación
                 </button>
                 {activeId !== null && (!activeProject || activeProject.can_manage) && (
                   <button
                     className="vc-menu-item danger"
                     onClick={() => { setMenuOpen(false); removeConversation(activeId); }}
                   >
-                    <Trash2 size={14} /> Eliminar conversaciÃ³n
+                    <Trash2 size={14} /> Eliminar conversación
                   </button>
                 )}
                 <div className="vc-menu-sep" />
                 <button className="vc-menu-item" onClick={() => openPanel("config")}>
-                  <Settings size={14} /> ConfiguraciÃ³n
+                  <Settings size={14} /> Configuración
                 </button>
               </div>
             )}
@@ -681,14 +681,14 @@ export default function Chat() {
             <div className="vc-empty">
               <div className="vc-empty-mark">M</div>
               <h1 className="vc-empty-title">
-                {activeProject ? activeProject.name : "Â¿En quÃ© puedo ayudarte?"}
+                {activeProject ? activeProject.name : "¿En qué puedo ayudarte?"}
               </h1>
               <p className="vc-empty-sub">
                 {activeProject
                   ? activeProject.can_chat
                     ? "Este chat es compartido con el equipo del proyecto y sigue sus instrucciones y fuentes."
                     : "Tu rol en este proyecto es de solo lectura. Puedes consultar las conversaciones existentes."
-                  : "Pregunta por ventas, mÃ¡rgenes, inventario o cualquier dato de tu negocio. Consulto tus fuentes en tiempo real."}
+                  : "Pregunta por ventas, márgenes, inventario o cualquier dato de tu negocio. Consulto tus fuentes en tiempo real."}
               </p>
               {canWrite && (
                 <div className="vc-suggestions">
@@ -735,7 +735,7 @@ export default function Chat() {
                         </div>
                       ) : (
                         m.streaming && !m.reports?.length && (
-                          <p className="vc-thinking-label">{stage || "Pensandoâ€¦"}</p>
+                          <p className="vc-thinking-label">{stage || "Pensando…"}</p>
                         )
                       )}
 
@@ -757,7 +757,7 @@ export default function Chat() {
               <textarea
                 ref={inputRef}
                 className="vc-input"
-                placeholder={canWrite ? "Escribe un mensajeâ€¦" : "Solo lectura en este proyecto"}
+                placeholder={canWrite ? "Escribe un mensaje…" : "Solo lectura en este proyecto"}
                 value={input}
                 rows={1}
                 disabled={!canWrite}
@@ -780,7 +780,7 @@ export default function Chat() {
                 </button>
               )}
             </div>
-            <p className="vc-hint">Mind puede cometer errores. Verifica la informaciÃ³n importante.</p>
+            <p className="vc-hint">Mind puede cometer errores. Verifica la información importante.</p>
           </div>
         </div>
       </div>
@@ -790,10 +790,10 @@ export default function Chat() {
           <div className="vc-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
             <div className="vc-modal-head">
               <div>
-                <h2 className="vc-modal-title">{panel === "config" ? "ConfiguraciÃ³n" : "Proyectos"}</h2>
+                <h2 className="vc-modal-title">{panel === "config" ? "Configuración" : "Proyectos"}</h2>
                 <p className="vc-modal-sub">
                   {panel === "config"
-                    ? (isPortalUser ? "Cuenta, tienda activa y sesiÃ³n." : "Cuenta, cliente activo y acceso al panel.")
+                    ? (isPortalUser ? "Cuenta, tienda activa y sesión." : "Cuenta, cliente activo y acceso al panel.")
                     : "Un espacio para organizar tus conversaciones."}
                 </p>
               </div>
@@ -857,7 +857,7 @@ export default function Chat() {
                     className="btn-ghost"
                     onClick={async () => { await logout(); navigate("/login"); }}
                   >
-                    <LogOut size={14} /> Cerrar sesiÃ³n
+                    <LogOut size={14} /> Cerrar sesión
                   </button>
                 </div>
               </>
