@@ -26,6 +26,7 @@ from mind.db.models import Tenant
 from mind.agent.orchestrator import (
     DEFAULT_SYSTEM_PROMPT,
     build_ofima_tool_prompt,
+    build_report_intent_prompt,
     tool_catalog,
 )
 from mind.auth.data_policy import SourcePolicy, source_key_for_tool
@@ -165,6 +166,8 @@ async def _build_system_prompt(
             "\n\n## Informes contables personalizados\n\n"
             f"Puedes generar informes contables PDF para {report_cfg['company_name']}. "
             f"Secciones habilitadas: {sections_list}.\n"
+            "Genera un informe solo cuando la intención del usuario sea clara; si no, "
+            "pregunta si lo quiere como informe/tablero visual o como respuesta normal.\n"
         )
         if instructions:
             prompt += f"Instrucciones: {instructions}\n"
@@ -391,6 +394,7 @@ async def stream_chat(
         has_extra_db=has_extra_db,
     )
     active_system_prompt += build_ofima_tool_prompt(tools)
+    active_system_prompt += build_report_intent_prompt(tools)
     active_system_prompt += "\n\n" + tool_catalog(tools)
     openai_messages[0] = {"role": "system", "content": active_system_prompt}
 

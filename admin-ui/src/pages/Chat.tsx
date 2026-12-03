@@ -69,7 +69,9 @@ function ReportCard({ report }: { report: ReportMeta }) {
         <div className="vc-report-copy">
           <p className="vc-report-title">{report.title}</p>
           <p className="vc-report-meta">
-            {report.type} · {report.period}
+            {[report.type !== report.title ? report.type : null, report.period]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
       </div>

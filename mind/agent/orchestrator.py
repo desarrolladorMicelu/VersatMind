@@ -129,6 +129,58 @@ def build_ofima_tool_prompt(tools: list[dict]) -> str:
     )
 
 
+REPORT_TOOL_GUIDE: dict[str, str] = {
+    "generar_informe_contable": "informe o tablero visual personalizado (HTML en web, PDF en Telegram)",
+    "generar_informe": "informe o tablero OFIMA descargable en PDF/Excel",
+}
+
+
+def build_report_intent_prompt(tools: list[dict]) -> str:
+    """Guía al modelo para decidir por intención si debe crear un informe."""
+    available = {
+        tool.get("function", {}).get("name")
+        for tool in tools
+        if tool.get("function", {}).get("name")
+    }
+    report_tools = [
+        f"- {name}: {description}"
+        for name, description in REPORT_TOOL_GUIDE.items()
+        if name in available
+    ]
+    if not report_tools:
+        return ""
+    return (
+        "\n\n## Intención de informes y tableros\n\n"
+        "Decide por INTENCIÓN, no por palabras exactas. No actives un informe solo "
+        "porque el mensaje mencione 'ventas', 'gráfica' o 'datos'.\n\n"
+        "SÍ debes generar un informe/tablero cuando el usuario pida de forma clara:\n"
+        "- un informe, reporte, tablero, dashboard, panel ejecutivo o consolidado;\n"
+        "- una gráfica o visualización como entregable, comparativo o algo para presentar;\n"
+        "- una versión visual para gerencia, PDF, Excel o descarga.\n\n"
+        "NO generes un informe cuando el usuario:\n"
+        "- pide un dato puntual, una cifra, una lista o una explicación conversacional;\n"
+        "- menciona 'gráfica' o 'informe' de pasada, como ejemplo o sin pedirlo;\n"
+        "- todavía no aclaró período, métricas o alcance.\n\n"
+        "Si no estás seguro, NO generes nada todavía. Pregunta en una sola frase:\n"
+        "\"¿Querés que lo prepare como informe/tablero visual o preferís la respuesta "
+        "aquí en el chat?\"\n"
+        "Si pide una gráfica pero falta contexto, pregunta: \"¿Qué período y qué "
+        "métricas querés incluir?\"\n"
+        "Si respondes un dato puntual y un tablero sería útil, puedes ofrecerlo en "
+        "una frase al final, sin generarlo todavía.\n\n"
+        "Si confirma que quiere informe/tablero, consulta primero los datos reales y usa:\n"
+        + "\n".join(report_tools)
+        + "\n\nEjemplos de intención:\n"
+        "- \"¿Cuánto vendí en noviembre?\" → responde el dato; no generes informe.\n"
+        "- \"Muéstrame las ventas de noviembre en una gráfica\" → genera tablero.\n"
+        "- \"Prepara algo para gerencia\" → si falta período o métricas, pregunta antes.\n"
+        "- \"Hazme un informe de cartera\" → genera el informe correspondiente.\n\n"
+        "Reglas: no inventes datos ni generes informes vacíos. Para tableros, "
+        "arma secciones con columnas numéricas y títulos claros; el sistema genera "
+        "KPIs y gráficos automáticamente."
+    )
+
+
 async def process(
     message: str,
     chat_id: int,
@@ -318,6 +370,8 @@ async def process(
             "\n\n## Informes contables personalizados\n\n"
             f"Puedes generar informes contables PDF para {report_cfg['company_name']}. "
             f"Secciones habilitadas: {sections_list}.\n"
+            "Genera un informe solo cuando la intención del usuario sea clara; si no, "
+            "pregunta si lo quiere como informe/tablero visual o como respuesta normal.\n"
         )
         if instructions:
             prompt += f"Instrucciones: {instructions}\n"
@@ -478,6 +532,7 @@ async def process(
         filtered_tools.append(t)
     tools = filtered_tools
     active_system_prompt += build_ofima_tool_prompt(tools)
+    active_system_prompt += build_report_intent_prompt(tools)
     active_system_prompt += "\n\n" + tool_catalog(tools)
     openai_messages[0] = {"role": "system", "content": active_system_prompt}
     logger.info(

@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 from types import SimpleNamespace
 
-from mind.agent.orchestrator import build_ofima_tool_prompt
+from mind.agent.orchestrator import build_ofima_tool_prompt, build_report_intent_prompt
 from mind.agent.streaming import _filter_tools, tool_label
 from mind.chat.routes import WEB_CHAT_BASE, _sse
 
@@ -60,6 +60,22 @@ class TestOfimaToolPrompt:
 
     def test_empty_without_ofima_tools(self):
         assert build_ofima_tool_prompt([_tool("ejecutar_consulta")]) == ""
+
+
+class TestReportIntentPrompt:
+
+    def test_guides_intent_and_asks_when_unsure(self):
+        prompt = build_report_intent_prompt([
+            _tool("generar_informe_contable"),
+            _tool("ejecutar_consulta"),
+        ])
+        assert "INTENCIÓN" in prompt
+        assert "No actives un informe solo" in prompt
+        assert "¿Querés que lo prepare como informe/tablero visual" in prompt
+        assert "generar_informe_contable" in prompt
+
+    def test_empty_without_report_tools(self):
+        assert build_report_intent_prompt([_tool("ejecutar_consulta")]) == ""
 
 
 class TestToolLabel:

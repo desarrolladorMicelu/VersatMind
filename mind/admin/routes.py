@@ -101,6 +101,13 @@ class ExternalDbPayload(BaseModel):
     schema: str = ""
     tables: list[str] = []
 
+class SqlServerTestPayload(BaseModel):
+    host: str = ""
+    database: str = ""
+    user: str = ""
+    password: str = ""
+    driver: str = "ODBC Driver 18 for SQL Server"
+
 class ExternalSheetsPayload(BaseModel):
     spreadsheet_url: str = ""
     credentials: dict | None = None
@@ -1139,6 +1146,70 @@ async def tenant_test_external_db(
         return {"ok": False, "error": "Timeout conectando a la base externa (15 s)."}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
+
+
+async def _run_ofima_test(creds) -> dict:
+    from mind.data.sqlserver import test_connection
+
+    if not (creds.host and creds.database and creds.user and creds.password):
+        return {
+            "ok": False,
+            "error": "Faltan credenciales de OFIMA: host, base de datos, usuario y contraseña.",
+        }
+    try:
+        info = await asyncio.wait_for(
+            asyncio.to_thread(test_connection, creds), timeout=25
+        )
+        return {"ok": True, **info}
+    except asyncio.TimeoutError:
+        return {"ok": False, "error": "Timeout conectando a OFIMA (25 s)."}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+@router.post("/tenants/test-ofima")
+async def tenant_test_ofima_new(
+    body: SqlServerTestPayload,
+    admin=Depends(require_superadmin),
+):
+    """Prueba OFIMA antes de guardar el cliente (credenciales completas)."""
+    from mind.data.sqlserver import TenantCredentials
+
+    creds = TenantCredentials(
+        host=body.host.strip(),
+        database=body.database.strip(),
+        user=body.user.strip(),
+        password=body.password,
+        driver=(body.driver or "ODBC Driver 18 for SQL Server").strip(),
+    )
+    return await _run_ofima_test(creds)
+
+
+@router.post("/tenants/{tenant_id}/test-ofima")
+async def tenant_test_ofima(
+    tenant_id: int,
+    body: SqlServerTestPayload,
+    admin=Depends(require_superadmin),
+    session: AsyncSession = Depends(get_session),
+):
+    """Prueba la conexión SQL Server de OFIMA y devuelve sus tablas/vistas."""
+    from mind.db.models import Tenant
+    from mind.data.sqlserver import TenantCredentials
+
+    tenant = (await session.execute(
+        select(Tenant).where(Tenant.id == tenant_id)
+    )).scalar_one_or_none()
+    if not tenant:
+        raise HTTPException(status_code=404, detail="Tenant no encontrado")
+
+    creds = TenantCredentials(
+        host=(body.host or tenant.sqlserver_host or "").strip(),
+        database=(body.database or tenant.sqlserver_db or "").strip(),
+        user=(body.user or tenant.sqlserver_user or "").strip(),
+        password=body.password or tenant.sqlserver_password or "",
+        driver=(body.driver or tenant.sqlserver_driver or "ODBC Driver 18 for SQL Server").strip(),
+    )
+    return await _run_ofima_test(creds)
 
 
 @router.post("/tenants/{tenant_id}/list-external-tables")

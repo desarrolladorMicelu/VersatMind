@@ -40,6 +40,71 @@ class TestRegistration:
             assert "properties" in schema["parameters"]
 
 
+class TestSqlServerTestConnection:
+
+    class _Cursor:
+        def __init__(self):
+            self._rows = []
+
+        def execute(self, sql, *args):
+            if "INFORMATION_SCHEMA.TABLES" in sql:
+                self._rows = [
+                    ("dbo", "mvtrade", "BASE TABLE"),
+                    ("dbo", "v_clientes_fac", "VIEW"),
+                ]
+            elif "dm_db_partition_stats" in sql:
+                self._rows = [("dbo", "mvtrade", 123)]
+            else:
+                self._rows = []
+
+        def fetchone(self):
+            return ("MICELU", "db_read", "Microsoft SQL Server 2019\nmore info")
+
+        def fetchall(self):
+            return self._rows
+
+        def close(self):
+            pass
+
+    class _Connection:
+        def cursor(self):
+            return TestSqlServerTestConnection._Cursor()
+
+        def close(self):
+            pass
+
+    def test_returns_metadata_and_tables(self, monkeypatch):
+        from mind.data import sqlserver
+
+        monkeypatch.setattr(
+            sqlserver, "_get_connection", lambda creds: self._Connection()
+        )
+        creds = sqlserver.TenantCredentials(
+            host="host", database="MICELU", user="db_read", password="secret"
+        )
+        info = sqlserver.test_connection(creds)
+        assert info["database"] == "MICELU"
+        assert info["login"] == "db_read"
+        assert info["table_count"] == 2
+        assert info["tables"][0] == {
+            "schema": "dbo",
+            "name": "mvtrade",
+            "type": "table",
+            "estimated_rows": 123,
+        }
+        assert info["tables"][1]["type"] == "view"
+
+    def test_requires_complete_credentials(self):
+        from mind.data import sqlserver
+
+        with pytest.raises(ValueError):
+            sqlserver.test_connection(
+                sqlserver.TenantCredentials(
+                    host="", database="MICELU", user="db_read", password="secret"
+                )
+            )
+
+
 class TestExecution:
 
     @pytest.mark.asyncio

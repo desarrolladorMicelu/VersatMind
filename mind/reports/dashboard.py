@@ -34,7 +34,7 @@ _CURRENCY_HINTS = (
 )
 _PERCENT_HINTS = ("margen", "porcentaje", "%", "participacion", "participación")
 _CHART_COLORS = [
-    "#0a4f46", "#2f7d73", "#6aa79e", "#a8c9c2", "#d5e4e0",
+    "#0b5d4b", "#168a72", "#2bb39a", "#7ed3c1", "#c7e8e1",
 ]
 
 
@@ -113,7 +113,7 @@ def _short(text: Any, limit: int = 26) -> str:
     return value if len(value) <= limit else value[: limit - 1] + "…"
 
 
-def _svg_bar(section: dict[str, Any]) -> dict[str, Any] | None:
+def _svg_bar(section: dict[str, Any], chart_id: int = 0) -> dict[str, Any] | None:
     rows = section.get("rows") or []
     headers = section.get("headers") or []
     numeric = _numeric_columns(section)
@@ -136,27 +136,43 @@ def _svg_bar(section: dict[str, Any]) -> dict[str, Any] | None:
     points.sort(key=lambda p: abs(p[1]), reverse=True)
     points = points[:8]
 
-    width, height = 680, 300
-    left, right, top, bottom = 150, 80, 24, 20
+    width, height = 720, 360
+    left, right, top, bottom = 178, 150, 30, 28
     chart_w = width - left - right
-    row_h = max(24, (height - top - bottom) / max(len(points), 1))
+    available_h = height - top - bottom
+    row_h = min(58, max(30, available_h / max(len(points), 1)))
+    y_base = top + (available_h - row_h * len(points)) / 2
     max_value = max(abs(v) for _, v in points) or 1
-    parts = [f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="{html.escape(section.get("title", "Gráfico"))}">']
+    gradient_id = f"barGrad-{chart_id}"
+    parts = [
+        f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="{html.escape(section.get("title", "Gráfico"))}">',
+        "<defs>",
+        f'<linearGradient id="{gradient_id}" x1="0" y1="0" x2="1" y2="0">',
+        '<stop offset="0%" stop-color="#0b5d4b"/>',
+        '<stop offset="100%" stop-color="#18a88b"/>',
+        "</linearGradient>",
+        "</defs>",
+    ]
     for i, (label, value) in enumerate(points):
-        y = top + i * row_h
-        bar_w = max(2, abs(value) / max_value * chart_w)
-        color = _CHART_COLORS[0] if value >= 0 else "#a61b14"
+        y = y_base + i * row_h
+        bar_h = max(14, row_h - 16)
+        bar_w = max(4, abs(value) / max_value * chart_w)
+        color = f"url(#{gradient_id})" if value >= 0 else "#b42318"
         parts.append(
-            f'<text x="{left - 10}" y="{y + row_h * 0.64}" text-anchor="end" '
-            f'font-size="12" fill="#5f6267">{html.escape(_short(label))}</text>'
+            f'<text x="{left - 14}" y="{y + row_h * 0.65}" text-anchor="end" '
+            f'font-size="12.5" font-weight="600" fill="#50645c">{html.escape(_short(label))}</text>'
         )
         parts.append(
-            f'<rect x="{left}" y="{y + 5}" width="{bar_w:.1f}" height="{max(10, row_h - 12)}" '
-            f'rx="4" fill="{color}" opacity="0.92"/>'
+            f'<rect x="{left}" y="{y + 8}" width="{chart_w:.1f}" height="{bar_h:.1f}" '
+            f'rx="7" fill="#edf3f0"/>'
         )
         parts.append(
-            f'<text x="{left + bar_w + 7}" y="{y + row_h * 0.64}" '
-            f'font-size="11" fill="#202124">{html.escape(_format_number(value, headers[value_idx]))}</text>'
+            f'<rect x="{left}" y="{y + 8}" width="{bar_w:.1f}" height="{bar_h:.1f}" '
+            f'rx="7" fill="{color}"/>'
+        )
+        parts.append(
+            f'<text x="{left + bar_w + 10}" y="{y + row_h * 0.65}" '
+            f'font-size="12" font-weight="700" fill="#10211c">{html.escape(_format_number(value, headers[value_idx]))}</text>'
         )
     parts.append("</svg>")
     return {
@@ -196,29 +212,30 @@ def _svg_donut(section: dict[str, Any]) -> dict[str, Any] | None:
     points = points[:5]
     total = sum(v for _, v in points) or 1
 
-    width, height = 680, 300
-    cx, cy, radius = 165, 150, 92
+    width, height = 720, 360
+    cx, cy, radius = 220, 172, 108
     circumference = 2 * math.pi * radius
     offset = 0.0
     parts = [f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="{html.escape(section.get("title", "Gráfico"))}">']
+    parts.append(f'<circle cx="{cx}" cy="{cy}" r="{radius}" fill="none" stroke="#edf3f0" stroke-width="32"/>')
     for i, (label, value) in enumerate(points):
         fraction = value / total
         length = fraction * circumference
         color = _CHART_COLORS[i % len(_CHART_COLORS)]
         parts.append(
             f'<circle cx="{cx}" cy="{cy}" r="{radius}" fill="none" stroke="{color}" '
-            f'stroke-width="26" stroke-dasharray="{length:.2f} {circumference - length:.2f}" '
+            f'stroke-width="32" stroke-dasharray="{length:.2f} {circumference - length:.2f}" '
             f'stroke-dashoffset="{-offset:.2f}" transform="rotate(-90 {cx} {cy})"/>'
         )
         offset += length
-    parts.append(f'<text x="{cx}" y="{cy - 4}" text-anchor="middle" font-size="12" fill="#5f6267">Total</text>')
-    parts.append(f'<text x="{cx}" y="{cy + 20}" text-anchor="middle" font-size="20" font-weight="700" fill="#202124">{html.escape(_format_number(total, headers[value_idx]))}</text>')
+    parts.append(f'<text x="{cx}" y="{cy - 6}" text-anchor="middle" font-size="12" font-weight="600" fill="#778a82">Total</text>')
+    parts.append(f'<text x="{cx}" y="{cy + 24}" text-anchor="middle" font-size="24" font-weight="800" fill="#10211c">{html.escape(_format_number(total, headers[value_idx]))}</text>')
     for i, (label, value) in enumerate(points):
-        y = 70 + i * 38
+        y = 86 + i * 44
         color = _CHART_COLORS[i % len(_CHART_COLORS)]
-        parts.append(f'<circle cx="355" cy="{y}" r="6" fill="{color}"/>')
-        parts.append(f'<text x="370" y="{y + 4}" font-size="12" fill="#202124">{html.escape(_short(label, 24))}</text>')
-        parts.append(f'<text x="640" y="{y + 4}" text-anchor="end" font-size="12" fill="#5f6267">{value / total * 100:.1f}%</text>')
+        parts.append(f'<circle cx="430" cy="{y}" r="7" fill="{color}"/>')
+        parts.append(f'<text x="448" y="{y + 5}" font-size="12.5" font-weight="600" fill="#10211c">{html.escape(_short(label, 24))}</text>')
+        parts.append(f'<text x="690" y="{y + 5}" text-anchor="end" font-size="12.5" font-weight="700" fill="#50645c">{value / total * 100:.1f}%</text>')
     parts.append("</svg>")
     return {
         "title": f"Participación por {headers[label_idx]}",
@@ -290,7 +307,7 @@ def render_dashboard_html(
     charts = []
     for section_index, section in enumerate(normalized):
         if section.get("numeric_cols"):
-            bar = _svg_bar(section)
+            bar = _svg_bar(section, section_index)
             if bar:
                 bar["section_index"] = section_index
                 bar["data"]["section_index"] = section_index

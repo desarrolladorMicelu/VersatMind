@@ -1,10 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Plus, Pencil, Trash2, Power, X, Eye, EyeOff, Database, Bot } from "lucide-react";
+import { Plus, Pencil, Trash2, Power, X, Eye, EyeOff, Bot } from "lucide-react";
 import { tenantsApi } from "../lib/api";
 import type { Tenant, TenantPayload } from "../lib/api";
 import { activeLabel, engineLabel } from "../lib/labels";
 import PageHeader from "../components/PageHeader";
+import OfimaConfig from "../components/OfimaConfig";
 import ExternalDbConfig from "../components/ExternalDbConfig";
 import TenantDatabasesConfig from "../components/TenantDatabasesConfig";
 import ExternalSheetsConfig from "../components/ExternalSheetsConfig";
@@ -41,7 +42,6 @@ function TenantModal({
   saving: boolean;
 }) {
   const [form, setForm] = useState(initial);
-  const [showPass, setShowPass] = useState(false);
   const [showToken, setShowToken] = useState(false);
   const isEdit = !!initial.id;
 
@@ -162,72 +162,17 @@ function TenantModal({
             </div>
           </div>
 
-          {/* SQL Server */}
-          <div className="overflow-hidden rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)]">
-            <div className="px-4 py-2.5 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-elevated)] flex items-center gap-2">
-              <Database className="w-3 h-3 text-[var(--color-accent-strong)]" />
-              <span className="section-tag">SQL SERVER OFIMA</span>
-            </div>
-            <div className="p-4 grid grid-cols-2 gap-4">
-              <div>
-                <label className="label">Host / IP</label>
-                <input
-                  className="input text-xs"
-                  placeholder="172.200.231.95"
-                  value={form.sqlserver_host}
-                  onChange={(e) => set("sqlserver_host", e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="label">Base de datos</label>
-                <input
-                  className="input text-xs"
-                  placeholder="MICELU"
-                  value={form.sqlserver_db}
-                  onChange={(e) => set("sqlserver_db", e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="label">Usuario</label>
-                <input
-                  className="input text-xs"
-                  placeholder="db_read"
-                  value={form.sqlserver_user}
-                  onChange={(e) => set("sqlserver_user", e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="label">
-                  Contraseña
-                  {isEdit && <span className="text-[var(--color-text)] ml-2">(dejar vacío para no cambiar)</span>}
-                </label>
-                <div className="relative">
-                  <input
-                    className="input pr-10 text-xs"
-                    placeholder="••••••••"
-                    type={showPass ? "text" : "password"}
-                    value={form.sqlserver_password}
-                    onChange={(e) => set("sqlserver_password", e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPass((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text)] hover:text-[var(--color-text)] transition-colors"
-                  >
-                    {showPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-              </div>
-              <div className="col-span-2">
-                <label className="label">Controlador ODBC</label>
-                <input
-                  className="input text-xs"
-                  value={form.sqlserver_driver}
-                  onChange={(e) => set("sqlserver_driver", e.target.value)}
-                />
-              </div>
-            </div>
-          </div>
+          <OfimaConfig
+            value={{
+              sqlserver_host: form.sqlserver_host,
+              sqlserver_db: form.sqlserver_db,
+              sqlserver_user: form.sqlserver_user,
+              sqlserver_password: form.sqlserver_password,
+              sqlserver_driver: form.sqlserver_driver,
+            }}
+            onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+            tenantId={form.id}
+          />
 
           {/* Base de datos externa */}
           <ExternalDbConfig

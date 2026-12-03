@@ -6,193 +6,330 @@
 <title>{{ title }}</title>
 <style>
   :root {
-    --bg: #ececea;
-    --surface: #fafaf8;
-    --surface-2: #f1f1ee;
-    --border: #cfcfcc;
-    --border-soft: #dededb;
-    --text: #202124;
-    --muted: #5f6267;
-    --subtle: #75787d;
-    --accent: #0a4f46;
-    --accent-soft: #e2e9e7;
+    --bg: #edf2ef;
+    --surface: #ffffff;
+    --surface-2: #f4f8f6;
+    --surface-3: #eaf1ed;
+    --border: #d7e1dc;
+    --border-soft: #e2ebe6;
+    --border-strong: #c4d2cc;
+    --text: #10211c;
+    --muted: #50645c;
+    --subtle: #778a82;
+    --accent: #0b5d4b;
+    --accent-strong: #08483a;
+    --accent-2: #18a88b;
+    --accent-3: #7ed3c1;
+    --accent-soft: #e5f4ef;
+    --gold: #c3922e;
+    --danger: #b42318;
+    --shadow-sm: 0 1px 2px rgba(16, 33, 28, 0.05);
+    --shadow-md: 0 22px 50px -28px rgba(16, 33, 28, 0.34);
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body {
     margin: 0;
-    background: var(--bg);
+    background:
+      radial-gradient(1200px 600px at 12% -8%, rgba(24, 168, 139, 0.16), transparent 62%),
+      radial-gradient(900px 500px at 96% 3%, rgba(11, 93, 75, 0.12), transparent 58%),
+      linear-gradient(180deg, #f4f7f5 0%, var(--bg) 40%, #e8efeb 100%);
     color: var(--text);
     font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
   button, input { font: inherit; }
-  .page { max-width: 1180px; margin: 0 auto; padding: 28px; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 32px; }
   .hero {
+    position: relative;
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 24px;
-    align-items: start;
-    background: var(--surface);
-    border: 1px solid var(--border-soft);
-    border-radius: 16px;
-    padding: 28px;
-    box-shadow: 0 14px 40px rgba(32, 33, 36, 0.06);
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 32px;
+    overflow: hidden;
+    padding: 38px 40px;
+    border-radius: 26px;
+    background: linear-gradient(125deg, #072b25 0%, #0a4136 48%, #0d6a56 100%);
+    color: #f4fbf8;
+    box-shadow: 0 32px 74px -38px rgba(6, 43, 36, 0.72);
   }
-  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
-  .brand img { height: 34px; width: auto; max-width: 150px; object-fit: contain; }
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 42px 42px;
+    mask-image: linear-gradient(110deg, rgba(0, 0, 0, 0.85), transparent 72%);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -170px;
+    top: -280px;
+    width: 560px;
+    height: 560px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(126, 211, 193, 0.3), transparent 68%);
+    filter: blur(8px);
+  }
+  .hero > * { position: relative; z-index: 1; }
+  .hero-main { display: flex; flex-direction: column; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; }
+  .brand-logo {
+    height: 44px; width: auto; max-width: 190px; object-fit: contain;
+    padding: 8px 12px; border-radius: 12px; background: #fff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  }
   .brand-mark {
-    width: 34px; height: 34px; border-radius: 9px;
-    display: grid; place-items: center;
-    background: var(--accent); color: #fff; font-weight: 700;
+    width: 46px; height: 46px; border-radius: 14px;
+    display: grid; place-items: center; flex-shrink: 0;
+    background: linear-gradient(145deg, #dcf6ef, #85d6c3);
+    color: #073c32; font-size: 20px; font-weight: 800; letter-spacing: -0.04em;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 10px 22px rgba(0, 0, 0, 0.18);
   }
-  .eyebrow {
-    margin: 0 0 6px; font-size: 10.5px; font-weight: 700;
-    letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent);
+  .brand-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .brand-company { font-size: 15px; font-weight: 700; letter-spacing: 0.01em; }
+  .brand-sub {
+    color: rgba(244, 251, 248, 0.62); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.16em; text-transform: uppercase;
   }
-  h1 { margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: -0.02em; }
-  .period { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
-  .meta { text-align: right; color: var(--subtle); font-size: 11.5px; min-width: 160px; }
-  .meta strong { display: block; color: var(--text); font-weight: 600; font-size: 12px; }
+  .hero-eyebrow {
+    display: inline-flex; align-self: flex-start; margin: 0 0 14px; padding: 6px 11px;
+    border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08); color: #b9efe3;
+    font-size: 10px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase;
+  }
+  h1 {
+    margin: 0; max-width: 920px; color: #fff;
+    font-size: clamp(34px, 4.2vw, 48px); line-height: 1.02;
+    font-weight: 800; letter-spacing: -0.045em;
+  }
+  .period { margin: 16px 0 0; color: rgba(244, 251, 248, 0.72); font-size: 15px; }
+  .meta {
+    display: flex; flex-direction: column; justify-content: space-between;
+    align-items: flex-end; gap: 18px; min-width: 218px; text-align: right;
+  }
+  .meta-card {
+    width: 100%; padding: 16px 18px; border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+  }
+  .meta-label {
+    display: block; color: rgba(244, 251, 248, 0.55);
+    font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+  }
+  .meta-value { display: block; margin-top: 6px; color: #fff; font-size: 14px; font-weight: 700; }
+  .meta-note { display: block; margin-top: 9px; color: rgba(244, 251, 248, 0.5); font-size: 10.5px; }
 
   .toolbar {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 16px; margin-top: 14px; padding: 0 4px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    margin-top: 18px; padding: 11px 14px 11px 18px;
+    border: 1px solid var(--border-soft); border-radius: 14px;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(10px);
+    box-shadow: var(--shadow-sm);
   }
-  .toolbar-note { margin: 0; color: var(--subtle); font-size: 11.5px; }
-  .toolbar-actions { display: flex; align-items: center; gap: 8px; }
+  .toolbar-note { margin: 0; color: var(--muted); font-size: 12px; }
+  .toolbar-actions { display: flex; align-items: center; gap: 10px; }
   .filter-state {
-    color: var(--accent); font-size: 11px; font-weight: 600;
-    max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: var(--accent); font-size: 11px; font-weight: 700;
+    max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .tool-btn {
-    border: 1px solid var(--border); background: var(--surface); color: var(--muted);
-    border-radius: 6px; padding: 5px 9px; font-size: 11px; font-weight: 600;
-    cursor: pointer; transition: border-color .12s, color .12s, background .12s;
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--muted);
+    border-radius: 8px; padding: 7px 11px; font-size: 11px; font-weight: 700;
+    cursor: pointer; transition: border-color .14s, color .14s, background .14s, box-shadow .14s;
   }
-  .tool-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .tool-btn:hover {
+    border-color: var(--accent-2); color: var(--accent); background: var(--accent-soft);
+    box-shadow: 0 0 0 3px rgba(24, 168, 139, 0.08);
+  }
 
   .kpis {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px; margin-top: 16px;
+    gap: 16px; margin-top: 18px;
   }
   .kpi {
+    position: relative; overflow: hidden;
     background: var(--surface); border: 1px solid var(--border-soft);
-    border-radius: 12px; padding: 18px; transition: border-color .12s;
+    border-radius: 18px; padding: 21px 22px 19px;
+    box-shadow: var(--shadow-sm);
+    transition: transform .16s, border-color .16s, box-shadow .16s;
   }
-  .kpi.filtered { border-color: var(--accent); }
+  .kpi::before {
+    content: ""; position: absolute; inset: 0 0 auto; height: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  }
+  .kpi:nth-child(2)::before { background: linear-gradient(90deg, #0d6a56, #22b8a0); }
+  .kpi:nth-child(3)::before { background: linear-gradient(90deg, #7a5c12, var(--gold)); }
+  .kpi:nth-child(4)::before { background: linear-gradient(90deg, #0b5d4b, #7ed3c1); }
+  .kpi::after {
+    content: ""; position: absolute; right: -36px; bottom: -58px;
+    width: 140px; height: 140px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, rgba(24, 168, 139, 0.14), transparent 68%);
+  }
+  .kpi:hover { transform: translateY(-2px); border-color: var(--border-strong); box-shadow: var(--shadow-md); }
+  .kpi.filtered { border-color: var(--accent-2); }
   .kpi .label {
-    margin: 0; color: var(--subtle); font-size: 10.5px; font-weight: 700;
-    letter-spacing: 0.08em; text-transform: uppercase;
+    margin: 0; color: var(--subtle); font-size: 10.5px; font-weight: 800;
+    letter-spacing: 0.12em; text-transform: uppercase;
   }
   .kpi .value {
-    margin: 8px 0 0; font-size: 26px; line-height: 1.1;
-    font-weight: 700; letter-spacing: -0.02em; color: var(--text);
+    margin: 12px 0 0; color: var(--text);
+    font-size: clamp(28px, 2.6vw, 36px); line-height: 1;
+    font-weight: 800; letter-spacing: -0.045em;
     font-variant-numeric: tabular-nums;
   }
-  .kpi .helper { margin: 6px 0 0; color: var(--subtle); font-size: 11px; }
+  .kpi .helper { margin: 10px 0 0; color: var(--subtle); font-size: 11.5px; }
 
   .charts {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px; margin-top: 16px;
+    gap: 18px; margin-top: 18px;
   }
   .chart-card {
+    position: relative; overflow: hidden;
     background: var(--surface); border: 1px solid var(--border-soft);
-    border-radius: 14px; padding: 18px 18px 10px;
+    border-radius: 20px; padding: 22px 24px 14px;
+    box-shadow: var(--shadow-sm);
   }
-  .chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-  .chart-card h2 { margin: 0; font-size: 14px; letter-spacing: -0.01em; }
-  .chart-card p { margin: 3px 0 10px; font-size: 11.5px; color: var(--subtle); }
-  .chart-tabs { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .chart-card::before {
+    content: ""; position: absolute; inset: 0 0 auto; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2), transparent);
+    opacity: .9;
+  }
+  .chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+  .chart-card h2 { margin: 0; color: var(--text); font-size: 16px; font-weight: 750; letter-spacing: -0.02em; }
+  .chart-card p { margin: 5px 0 14px; color: var(--subtle); font-size: 12px; }
+  .chart-tabs {
+    display: inline-flex; gap: 2px; padding: 3px; flex-shrink: 0;
+    border: 1px solid var(--border-soft); border-radius: 10px; background: var(--surface-2);
+  }
   .chart-tab {
-    border: 0; background: transparent; color: var(--subtle); cursor: pointer;
-    padding: 4px 7px; font-size: 10px; font-weight: 600;
+    border: 0; border-radius: 7px; background: transparent; color: var(--subtle);
+    cursor: pointer; padding: 6px 10px; font-size: 10.5px; font-weight: 700;
+    transition: color .14s, background .14s, box-shadow .14s;
   }
-  .chart-tab + .chart-tab { border-left: 1px solid var(--border); }
-  .chart-tab.active { background: var(--accent-soft); color: var(--accent); }
-  .chart-body { position: relative; }
-  .chart-visual svg { display: block; width: 100%; height: auto; }
+  .chart-tab:hover { color: var(--accent); }
+  .chart-tab.active {
+    background: var(--surface); color: var(--accent);
+    box-shadow: 0 1px 3px rgba(16, 33, 28, 0.12);
+  }
+  .chart-body { position: relative; margin: 0 -4px; }
+  .chart-visual svg { display: block; width: 100%; height: auto; overflow: visible; }
   .chart-tip {
     position: absolute; z-index: 4; pointer-events: none;
-    background: #202124; color: #fff; border-radius: 6px;
-    padding: 6px 8px; font-size: 11px; line-height: 1.4;
-    max-width: 240px; box-shadow: 0 8px 24px rgba(32,33,36,.18);
+    background: #0d211b; color: #fff; border-radius: 8px;
+    padding: 8px 10px; font-size: 11px; line-height: 1.45;
+    max-width: 250px; box-shadow: 0 12px 30px rgba(13, 33, 27, .24);
     transform: translate(-50%, -100%);
   }
-  .chart-tip strong { display: block; font-size: 10px; opacity: .7; font-weight: 500; }
+  .chart-tip strong {
+    display: block; color: var(--accent-3); font-size: 10px;
+    font-weight: 700; letter-spacing: .04em; margin-bottom: 2px;
+  }
   .chart-point { cursor: pointer; transition: opacity .12s; }
   .chart-point.muted { opacity: .22; }
-  .chart-point.active { filter: drop-shadow(0 0 2px rgba(10,79,70,.45)); }
+  .chart-point.active { filter: drop-shadow(0 0 4px rgba(11, 93, 75, .38)); }
   .legend-item { cursor: pointer; }
   .legend-item.muted { opacity: .25; }
 
   .table-card {
+    position: relative; overflow: hidden; margin-top: 18px;
     background: var(--surface); border: 1px solid var(--border-soft);
-    border-radius: 14px; margin-top: 16px; overflow: hidden;
+    border-radius: 20px; box-shadow: var(--shadow-sm);
+  }
+  .table-card::before {
+    content: ""; position: absolute; inset: 0 0 auto; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2), transparent);
+    opacity: .9;
   }
   .table-head {
     display: flex; align-items: flex-start; justify-content: space-between;
-    gap: 16px; padding: 18px 20px 12px;
+    gap: 20px; padding: 24px 26px 16px;
   }
-  .table-head h2 { margin: 0; font-size: 15px; letter-spacing: -0.01em; }
-  .table-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
-  .table-tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .table-head h2 { margin: 0; color: var(--text); font-size: 17px; font-weight: 750; letter-spacing: -0.02em; }
+  .table-head p { margin: 5px 0 0; color: var(--muted); font-size: 12.5px; }
+  .table-tools { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
   .table-search {
-    width: 170px; border: 1px solid var(--border); border-radius: 6px;
-    background: var(--bg); color: var(--text); padding: 5px 8px;
-    font-size: 11.5px; outline: none;
+    width: 220px; height: 38px; padding: 0 12px;
+    border: 1px solid var(--border-strong); border-radius: 10px;
+    background: var(--surface-2); color: var(--text); font-size: 12px; outline: none;
+    transition: border-color .14s, background .14s, box-shadow .14s;
   }
-  .table-search:focus { border-color: var(--accent); background: var(--surface); }
-  .table-count { color: var(--subtle); font-size: 10.5px; white-space: nowrap; }
+  .table-search:focus {
+    border-color: var(--accent-2); background: #fff;
+    box-shadow: 0 0 0 3px rgba(24, 168, 139, 0.12);
+  }
+  .table-count { color: var(--subtle); font-size: 10.5px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
   .table-export { white-space: nowrap; }
   .table-scroll { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; min-width: 520px; }
+  table { width: 100%; min-width: 620px; border-collapse: separate; border-spacing: 0; }
   th {
-    text-align: left; padding: 10px 14px; background: var(--surface-2);
-    border-top: 1px solid var(--border-soft);
-    border-bottom: 1px solid var(--border-soft);
-    color: var(--subtle); font-size: 10.5px; font-weight: 700;
-    letter-spacing: 0.07em; text-transform: uppercase; white-space: nowrap;
-    position: relative;
+    text-align: left; padding: 12px 18px; position: relative; white-space: nowrap;
+    background: var(--surface-3); border-top: 1px solid var(--border-soft);
+    border-bottom: 1px solid var(--border-soft); color: var(--muted);
+    font-size: 10.5px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase;
   }
-  th.sortable { cursor: pointer; user-select: none; }
-  th.sortable:hover { color: var(--accent); }
-  .sort-ind { margin-left: 5px; opacity: .6; font-size: 9px; }
+  th:first-child { padding-left: 26px; }
+  th:last-child { padding-right: 26px; }
+  th.sortable { cursor: pointer; user-select: none; transition: color .12s, background .12s; }
+  th.sortable:hover { color: var(--accent); background: #e2ece7; }
+  .sort-ind { margin-left: 6px; opacity: .55; font-size: 9px; }
   td {
-    padding: 10px 14px; border-bottom: 1px solid var(--border-soft);
+    padding: 13px 18px; border-bottom: 1px solid var(--border-soft);
     color: var(--text); font-size: 12.5px; vertical-align: top;
   }
+  td:first-child { padding-left: 26px; font-weight: 600; }
+  td:last-child { padding-right: 26px; }
   tr:last-child td { border-bottom: 0; }
-  tr:nth-child(even) td { background: rgba(32, 33, 36, 0.018); }
+  tbody tr { transition: background .12s; }
+  tr:nth-child(even) td { background: rgba(16, 33, 28, 0.015); }
+  tbody tr:hover td { background: rgba(24, 168, 139, 0.07); }
   th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  td.empty { color: var(--subtle); font-style: italic; }
-  .row-count { color: var(--subtle); font-size: 10.5px; padding: 0 20px 14px; }
+  td.empty { padding: 28px; color: var(--subtle); font-style: italic; text-align: center; }
+  .row-count { color: var(--subtle); font-size: 10.5px; padding: 0 26px 16px; }
   footer {
     display: flex; justify-content: space-between; gap: 20px;
-    margin-top: 22px; padding: 0 4px; color: var(--subtle); font-size: 10.5px;
+    margin-top: 26px; padding: 0 6px 8px; color: var(--subtle); font-size: 10.5px;
   }
-  @media (max-width: 860px) {
-    .page { padding: 14px; }
-    .hero { grid-template-columns: 1fr; padding: 20px; }
-    .meta { text-align: left; }
+  @media (max-width: 1200px) {
     .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .charts { grid-template-columns: 1fr; }
-    .toolbar { align-items: flex-start; flex-direction: column; gap: 6px; }
-    .table-head { flex-direction: column; }
-    .table-tools { width: 100%; }
-    .table-search { flex: 1; width: auto; }
   }
-  @media (max-width: 520px) {
-    h1 { font-size: 24px; }
+  @media (max-width: 1000px) {
+    .page { padding: 20px; }
+    .hero { grid-template-columns: 1fr; padding: 28px; gap: 22px; }
+    .meta { flex-direction: row; flex-wrap: wrap; align-items: flex-start; text-align: left; }
+    .meta-card { flex: 1; min-width: 190px; }
+    .charts { grid-template-columns: 1fr; }
+    .toolbar { align-items: flex-start; flex-direction: column; gap: 8px; }
+    .table-head { flex-direction: column; }
+    .table-tools { width: 100%; flex-wrap: wrap; }
+    .table-search { flex: 1; width: auto; min-width: 180px; }
+  }
+  @media (max-width: 620px) {
+    .page { padding: 14px; }
+    .hero { padding: 22px; border-radius: 20px; }
+    h1 { font-size: 30px; }
     .kpis { grid-template-columns: 1fr; }
+    .chart-head { flex-direction: column; }
+    .table-head { padding: 20px 18px 14px; }
+    th:first-child, td:first-child { padding-left: 18px; }
+    th:last-child, td:last-child { padding-right: 18px; }
   }
   @media print {
     body { background: #fff; }
     .page { max-width: none; padding: 0; }
     .toolbar, .chart-tabs, .table-tools { display: none !important; }
-    .hero, .kpi, .chart-card, .table-card { box-shadow: none; break-inside: avoid; }
+    .hero { box-shadow: none; break-inside: avoid; }
+    .kpi, .chart-card, .table-card { box-shadow: none; }
+    .chart-card, .kpi { break-inside: avoid; }
     .table-card { break-inside: auto; }
     tr { break-inside: avoid; }
   }
@@ -202,30 +339,33 @@
 <body>
   <main class="page">
     <section class="hero">
-      <div>
+      <div class="hero-main">
         <div class="brand">
           {% if logo %}
-          <img src="{{ logo }}" alt="{{ company }}">
+          <img class="brand-logo" src="{{ logo }}" alt="{{ company }}">
           {% else %}
-          <div class="brand-mark">M</div>
+          <div class="brand-mark">{{ company[:1] | upper }}</div>
           {% endif %}
-          <div>
-            <div style="font-weight:700;font-size:13px;">{{ company }}</div>
-            <div style="color:var(--subtle);font-size:11px;">Mind by Versat</div>
+          <div class="brand-copy">
+            <span class="brand-company">{{ company }}</span>
+            <span class="brand-sub">Panel ejecutivo</span>
           </div>
         </div>
-        <p class="eyebrow">{{ report_type }}</p>
+        <p class="hero-eyebrow">{{ report_type }}</p>
         <h1>{{ title }}</h1>
         <p class="period">Período: {{ period }}</p>
       </div>
       <div class="meta">
-        <strong>Generado</strong>
-        {{ generated_at }}
+        <div class="meta-card">
+          <span class="meta-label">Generado</span>
+          <span class="meta-value">{{ generated_at }}</span>
+          <span class="meta-note">Datos consolidados del período</span>
+        </div>
       </div>
     </section>
 
     <div class="toolbar">
-      <p class="toolbar-note">Haz clic en gráficos o leyendas para filtrar; ordena y busca en las tablas.</p>
+      <p class="toolbar-note">Explorá el informe: filtrá desde gráficos y leyendas, ordená y buscá en las tablas.</p>
       <div class="toolbar-actions">
         <span class="filter-state" id="filter-state">Sin filtros</span>
         <button class="tool-btn" id="clear-filters" type="button" hidden>Limpiar filtros</button>
@@ -318,7 +458,7 @@
 
     <footer>
       <span>{{ footer_left }}</span>
-      <span>Mind by Versat</span>
+      <span>Informe ejecutivo</span>
     </footer>
   </main>
 
@@ -436,20 +576,31 @@
         const sectionIndex = chart.section_index;
         const labels = chart.labels || [];
         const values = chart.values || [];
-        const width = 680, height = 300, left = 150, right = 110, top = 24, bottom = 20;
+        const width = 720, height = 360, left = 178, right = 150, top = 30, bottom = 28;
         const chartW = width - left - right;
-        const rowH = Math.max(24, (height - top - bottom) / Math.max(labels.length, 1));
+        const availableH = height - top - bottom;
+        const rowH = Math.min(58, Math.max(30, availableH / Math.max(labels.length, 1)));
+        const yBase = top + (availableH - rowH * Math.max(labels.length, 1)) / 2;
         const maxValue = Math.max(...values.map(v => Math.abs(v)), 1);
+        const gradientId = `barGrad-js-${index}`;
         const root = svg("svg", { viewBox: `0 0 ${width} ${height}`, role: "img" });
+        const defs = svg("defs");
+        const gradient = svg("linearGradient", { id: gradientId, x1: "0", y1: "0", x2: "1", y2: "0" });
+        gradient.appendChild(svg("stop", { offset: "0%", "stop-color": "#0b5d4b" }));
+        gradient.appendChild(svg("stop", { offset: "100%", "stop-color": "#18a88b" }));
+        defs.appendChild(gradient);
+        root.appendChild(defs);
         labels.forEach((label, i) => {
           const value = values[i];
-          const y = top + i * rowH;
-          const barW = Math.max(2, Math.abs(value) / maxValue * chartW);
+          const y = yBase + i * rowH;
+          const barH = Math.max(14, rowH - 16);
+          const barW = Math.max(4, Math.abs(value) / maxValue * chartW);
           const group = svg("g", { class: pointClass(label, sectionIndex), "data-label": label });
-          const text = svg("text", { x: left - 10, y: y + rowH * .64, "text-anchor": "end", "font-size": "12", fill: "#5f6267" }, short(label));
-          const rect = svg("rect", { x: left, y: y + 5, width: barW.toFixed(1), height: Math.max(10, rowH - 12), rx: "4", fill: value >= 0 ? "#0a4f46" : "#a61b14", opacity: "0.92" });
-          const valueText = svg("text", { x: left + barW + 7, y: y + rowH * .64, "font-size": "11", fill: "#202124" }, formatNumber(value, chart.series));
-          group.appendChild(text); group.appendChild(rect); group.appendChild(valueText);
+          const text = svg("text", { x: left - 14, y: y + rowH * .65, "text-anchor": "end", "font-size": "12.5", "font-weight": "600", fill: "#50645c" }, short(label));
+          const track = svg("rect", { x: left, y: y + 8, width: chartW.toFixed(1), height: barH.toFixed(1), rx: "7", fill: "#edf3f0" });
+          const rect = svg("rect", { x: left, y: y + 8, width: barW.toFixed(1), height: barH.toFixed(1), rx: "7", fill: value >= 0 ? `url(#${gradientId})` : "#b42318" });
+          const valueText = svg("text", { x: left + barW + 10, y: y + rowH * .65, "font-size": "12", "font-weight": "700", fill: "#10211c" }, formatNumber(value, chart.series));
+          group.appendChild(text); group.appendChild(track); group.appendChild(rect); group.appendChild(valueText);
           group.addEventListener("click", () => toggleFilter(sectionIndex, label));
           group.addEventListener("mousemove", event => tooltip(card, event, label, chart.series, formatNumber(value, chart.series)));
           group.addEventListener("mouseleave", () => hideTooltip(card));
@@ -463,13 +614,20 @@
         visual.innerHTML = "";
         const sectionIndex = chart.section_index;
         const { labels, values } = chartPoints(chart);
-        const width = 680, height = 300, left = 44, right = 24, top = 24, bottom = 54;
+        const width = 720, height = 360, left = 56, right = 32, top = 30, bottom = 60;
         const chartW = width - left - right, chartH = height - top - bottom;
         const maxValue = Math.max(...values.map(v => Math.abs(v)), 1);
+        const areaId = `areaGrad-js-${index}`;
         const root = svg("svg", { viewBox: `0 0 ${width} ${height}`, role: "img" });
+        const defs = svg("defs");
+        const areaGradient = svg("linearGradient", { id: areaId, x1: "0", y1: "0", x2: "0", y2: "1" });
+        areaGradient.appendChild(svg("stop", { offset: "0%", "stop-color": "#18a88b", "stop-opacity": "0.32" }));
+        areaGradient.appendChild(svg("stop", { offset: "100%", "stop-color": "#18a88b", "stop-opacity": "0.02" }));
+        defs.appendChild(areaGradient);
+        root.appendChild(defs);
         for (let i = 0; i <= 4; i++) {
           const y = top + chartH - (chartH * i / 4);
-          root.appendChild(svg("line", { x1: left, x2: left + chartW, y1: y, y2: y, stroke: "#dededb", "stroke-width": "1" }));
+          root.appendChild(svg("line", { x1: left, x2: left + chartW, y1: y, y2: y, stroke: "#e2ebe6", "stroke-width": "1" }));
         }
         const points = labels.map((label, i) => {
           const x = left + (labels.length <= 1 ? chartW / 2 : i * chartW / (labels.length - 1));
@@ -477,21 +635,23 @@
           return { x, y, label, value: values[i] };
         });
         if (points.length > 1) {
+          const area = `${left + chartW},${top + chartH} ${left},${top + chartH} ` + points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+          root.appendChild(svg("polygon", { points: area, fill: `url(#${areaId})` }));
           root.appendChild(svg("polyline", {
             points: points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" "),
-            fill: "none", stroke: "#0a4f46", "stroke-width": "2.5",
+            fill: "none", stroke: "#0b5d4b", "stroke-width": "3",
             "stroke-linejoin": "round", "stroke-linecap": "round",
           }));
         }
         points.forEach((point, i) => {
           const group = svg("g", { class: pointClass(point.label, sectionIndex), "data-label": point.label });
-          group.appendChild(svg("circle", { cx: point.x, cy: point.y, r: "5", fill: "#0a4f46", stroke: "#fafaf8", "stroke-width": "2" }));
+          group.appendChild(svg("circle", { cx: point.x, cy: point.y, r: "5.5", fill: "#0b5d4b", stroke: "#ffffff", "stroke-width": "2.5" }));
           root.appendChild(group);
           group.addEventListener("click", () => toggleFilter(sectionIndex, point.label));
           group.addEventListener("mousemove", event => tooltip(card, event, point.label, chart.series, formatNumber(point.value, chart.series)));
           group.addEventListener("mouseleave", () => hideTooltip(card));
           if (labels.length <= 8 || i % Math.ceil(labels.length / 8) === 0) {
-            root.appendChild(svg("text", { x: point.x, y: height - 28, "text-anchor": "middle", "font-size": "10.5", fill: "#75787d" }, short(point.label, 14)));
+            root.appendChild(svg("text", { x: point.x, y: height - 30, "text-anchor": "middle", "font-size": "11", fill: "#778a82" }, short(point.label, 14)));
           }
         });
         visual.appendChild(root);
@@ -504,10 +664,11 @@
         const labels = chart.labels || [];
         const values = chart.values || [];
         const total = values.reduce((a, b) => a + b, 0) || 1;
-        const width = 680, height = 300, cx = 165, cy = 150, radius = 92;
+        const width = 720, height = 360, cx = 220, cy = 172, radius = 108;
         const circumference = 2 * Math.PI * radius;
-        const colors = ["#0a4f46","#2f7d73","#6aa79e","#a8c9c2","#d5e4e0"];
+        const colors = ["#0b5d4b","#168a72","#2bb39a","#7ed3c1","#c7e8e1"];
         const root = svg("svg", { viewBox: `0 0 ${width} ${height}`, role: "img" });
+        root.appendChild(svg("circle", { cx, cy, r: radius, fill: "none", stroke: "#edf3f0", "stroke-width": "32" }));
         let offset = 0;
         labels.forEach((label, i) => {
           const value = values[i];
@@ -515,7 +676,7 @@
           const group = svg("g", { class: pointClass(label, sectionIndex), "data-label": label });
           group.appendChild(svg("circle", {
             cx, cy, r: radius, fill: "none", stroke: colors[i % colors.length],
-            "stroke-width": "26",
+            "stroke-width": "32",
             "stroke-dasharray": `${length.toFixed(2)} ${(circumference - length).toFixed(2)}`,
             "stroke-dashoffset": (-offset).toFixed(2),
             transform: `rotate(-90 ${cx} ${cy})`,
@@ -526,14 +687,14 @@
           root.appendChild(group);
           offset += length;
         });
-        root.appendChild(svg("text", { x: cx, y: cy - 4, "text-anchor": "middle", "font-size": "12", fill: "#5f6267" }, "Total"));
-        root.appendChild(svg("text", { x: cx, y: cy + 20, "text-anchor": "middle", "font-size": "20", "font-weight": "700", fill: "#202124" }, formatNumber(total, chart.series)));
+        root.appendChild(svg("text", { x: cx, y: cy - 6, "text-anchor": "middle", "font-size": "12", "font-weight": "600", fill: "#778a82" }, "Total"));
+        root.appendChild(svg("text", { x: cx, y: cy + 24, "text-anchor": "middle", "font-size": "24", "font-weight": "800", fill: "#10211c" }, formatNumber(total, chart.series)));
         labels.forEach((label, i) => {
-          const y = 70 + i * 38;
+          const y = 86 + i * 44;
           const group = svg("g", { class: pointClass(label, sectionIndex) + " legend-item", "data-label": label });
-          group.appendChild(svg("circle", { cx: "355", cy: y, r: "6", fill: colors[i % colors.length] }));
-          group.appendChild(svg("text", { x: "370", y: y + 4, "font-size": "12", fill: "#202124" }, short(label, 24)));
-          group.appendChild(svg("text", { x: "640", y: y + 4, "text-anchor": "end", "font-size": "12", fill: "#5f6267" }, ((values[i] / total) * 100).toFixed(1) + "%"));
+          group.appendChild(svg("circle", { cx: "430", cy: y, r: "7", fill: colors[i % colors.length] }));
+          group.appendChild(svg("text", { x: "448", y: y + 5, "font-size": "12.5", "font-weight": "600", fill: "#10211c" }, short(label, 24)));
+          group.appendChild(svg("text", { x: "690", y: y + 5, "text-anchor": "end", "font-size": "12.5", "font-weight": "700", fill: "#50645c" }, ((values[i] / total) * 100).toFixed(1) + "%"));
           group.addEventListener("click", () => toggleFilter(sectionIndex, label));
           root.appendChild(group);
         });

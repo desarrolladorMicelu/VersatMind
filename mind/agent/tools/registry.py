@@ -251,7 +251,11 @@ def _register_all_tools() -> None:
         permission=Permission.GENERATE_REPORT,
         schema={
             "name": "generar_informe",
-            "description": "Genera un informe o tablero con datos OFIMA. En el chat web se muestra como tarjeta HTML; en Telegram como PDF/Excel.",
+            "description": "Genera un informe o tablero con datos OFIMA. En el chat web se muestra "
+                           "como tarjeta HTML; en Telegram como PDF/Excel. Úsalo solo cuando el "
+                           "usuario pida un informe, dashboard, gráfica ejecutiva o archivo "
+                           "descargable. Si la intención es ambigua, pregunta antes si lo quiere "
+                           "como informe o como respuesta normal.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -644,7 +648,10 @@ def _register_all_tools() -> None:
             "name": "generar_informe_contable",
             "description": "Genera un tablero o informe visual personalizado con secciones. "
                            "En el chat web se muestra como tarjeta HTML; en Telegram como PDF. "
-                           "Úsalo para tableros, dashboards, balance general, estado de resultados o flujo de caja.",
+                           "Úsalo solo cuando el usuario pida claramente un informe, tablero, "
+                           "dashboard, gráfica ejecutiva, comparativo visual o entregable para "
+                           "presentar. No lo uses para una pregunta puntual; si la intención es "
+                           "ambigua, pregunta primero si lo quiere como informe o respuesta normal.",
             "parameters": {
                 "type": "object",
                 "properties": {

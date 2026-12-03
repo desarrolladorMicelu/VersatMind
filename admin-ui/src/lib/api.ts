@@ -198,6 +198,44 @@ export const externalDbApi = {
     api.post(`/tenants/${tenantId}/list-external-tables`, payload).then((r) => r.data),
 };
 
+// ── SQL Server OFIMA ──────────────────────────────────────────────────────────
+
+export interface OfimaTestPayload {
+  host: string;
+  database: string;
+  user: string;
+  password: string;
+  driver: string;
+}
+
+export interface OfimaTableInfo {
+  schema: string;
+  name: string;
+  type: "table" | "view";
+  estimated_rows?: number;
+}
+
+export interface OfimaTestResult {
+  ok: boolean;
+  error?: string;
+  database?: string;
+  login?: string;
+  version?: string;
+  tables?: OfimaTableInfo[];
+  table_count?: number;
+  tables_error?: string;
+}
+
+export const ofimaApi = {
+  testConnection: (payload: OfimaTestPayload, tenantId?: number) =>
+    api
+      .post<OfimaTestResult>(
+        tenantId ? `/tenants/${tenantId}/test-ofima` : "/tenants/test-ofima",
+        payload
+      )
+      .then((r) => r.data),
+};
+
 // ── Google Sheets externa ──────────────────────────────────────────────────
 
 export const externalSheetsApi = {

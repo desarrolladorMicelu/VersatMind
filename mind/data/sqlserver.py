@@ -88,6 +88,82 @@ def _get_connection(creds: TenantCredentials) -> pyodbc.Connection:
     return pyodbc.connect(conn_str, timeout=30)
 
 
+def test_connection(creds: TenantCredentials) -> dict[str, Any]:
+    """
+    Prueba la conexión a OFIMA y devuelve metadatos útiles del servidor:
+    base, login, versión y tablas/vistas visibles para el usuario.
+    """
+    if not (creds.host and creds.database and creds.user and creds.password):
+        raise ValueError(
+            "Faltan credenciales de OFIMA: host, base de datos, usuario y contraseña."
+        )
+
+    conn = _get_connection(creds)
+    try:
+        cursor = conn.cursor()
+        try:
+            cursor.execute(
+                "SELECT DB_NAME() AS database_name, "
+                "SUSER_SNAME() AS login_name, @@VERSION AS version"
+            )
+            row = cursor.fetchone()
+            version = str(row[2] or "") if row else ""
+            info: dict[str, Any] = {
+                "database": str(row[0]) if row and row[0] else creds.database,
+                "login": str(row[1]) if row and row[1] else creds.user,
+                "version": version.splitlines()[0] if version else "",
+                "tables": [],
+                "table_count": 0,
+            }
+
+            try:
+                cursor.execute(
+                    "SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE "
+                    "FROM INFORMATION_SCHEMA.TABLES "
+                    "WHERE TABLE_TYPE IN ('BASE TABLE', 'VIEW') "
+                    "ORDER BY TABLE_SCHEMA, TABLE_NAME"
+                )
+                tables = [
+                    {
+                        "schema": str(t[0]),
+                        "name": str(t[1]),
+                        "type": "view" if str(t[2]).upper() == "VIEW" else "table",
+                    }
+                    for t in cursor.fetchall()
+                ]
+                info["tables"] = tables
+                info["table_count"] = len(tables)
+            except Exception as exc:
+                info["tables_error"] = str(exc)
+                return info
+
+            try:
+                cursor.execute(
+                    "SELECT s.name, t.name, SUM(p.rows) "
+                    "FROM sys.tables t "
+                    "JOIN sys.schemas s ON s.schema_id = t.schema_id "
+                    "JOIN sys.dm_db_partition_stats p "
+                    "ON p.object_id = t.object_id AND p.index_id IN (0, 1) "
+                    "GROUP BY s.name, t.name"
+                )
+                row_counts = {
+                    f"{r[0]}.{r[1]}": int(r[2] or 0)
+                    for r in cursor.fetchall()
+                }
+                for table in info["tables"]:
+                    key = f"{table['schema']}.{table['name']}"
+                    if key in row_counts:
+                        table["estimated_rows"] = row_counts[key]
+            except Exception:
+                pass
+
+            return info
+        finally:
+            cursor.close()
+    finally:
+        conn.close()
+
+
 def _rows_to_dicts(cursor: pyodbc.Cursor) -> list[dict[str, Any]]:
     """Convierte las filas del cursor a lista de dicts con claves en minúsculas."""
     columns = [col[0].lower() for col in cursor.description]
