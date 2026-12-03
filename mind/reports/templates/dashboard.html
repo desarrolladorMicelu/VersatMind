@@ -278,9 +278,14 @@
     th:last-child, td:last-child { padding-right: 18px; }
   }
   @media print {
-    body { background: #fff; }
+    @page { size: A4; margin: 12mm; }
+    body {
+      background: #fff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
     .page { max-width: none; padding: 0; }
-    .toolbar, .chart-tabs, .table-tools { display: none !important; }
+    .toolbar, .chart-tabs, .table-tools, .chart-tip { display: none !important; }
     .hero { box-shadow: none; break-inside: avoid; }
     .kpi, .chart-card, .table-card { box-shadow: none; }
     .chart-card, .kpi { break-inside: avoid; }

@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import os
 import re
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -116,48 +115,32 @@ async def report_pdf(
     tenant_id: int | None = None,
 ):
     report = await _load(report_id, auth, tenant_id, session)
+    if not report.html:
+        raise HTTPException(
+            status_code=409,
+            detail="El informe no tiene HTML para exportar.",
+        )
     from mind.reports.service import can_generate_pdf
     if not can_generate_pdf():
         raise HTTPException(
             status_code=503,
             detail="La exportación a PDF no está disponible en este servidor.",
         )
-    try:
-        from mind.reports.generator import generate_custom_report
-        from mind.db.models import Tenant
-    except Exception:
-        raise HTTPException(
-            status_code=503,
-            detail="La exportación a PDF no está disponible en este servidor.",
-        )
 
     try:
-        # Reutiliza la plantilla PDF de VT-51 con las mismas secciones
-        # guardadas para el tablero web.
-        pdf_bytes: bytes
-        if report.sections:
-            tenant_obj = await session.get(Tenant, report.tenant_id)
-            config = getattr(tenant_obj, "report_config", None) or {}
-            file_path = await generate_custom_report(
-                sections=report.sections,
-                report_config=config,
-                period=report.period,
-                title=report.title,
-            )
-            with open(file_path, "rb") as fh:
-                pdf_bytes = fh.read()
-            try:
-                os.unlink(file_path)
-                parent = os.path.dirname(file_path)
-                if os.path.isdir(parent) and not os.listdir(parent):
-                    os.rmdir(parent)
-            except Exception:
-                pass
-        else:
-            from weasyprint import HTML
-            pdf_bytes = await asyncio.to_thread(
-                lambda: HTML(string=report.html).write_pdf()
-            )
+        # Exporta exactamente el mismo HTML que se ve en el chat para que
+        # el PDF conserve KPIs, gráficos y diseño del tablero.
+        from weasyprint import HTML
+
+        pdf_bytes: bytes = await asyncio.wait_for(
+            asyncio.to_thread(lambda: HTML(string=report.html).write_pdf()),
+            timeout=60,
+        )
+    except asyncio.TimeoutError:
+        raise HTTPException(
+            status_code=504,
+            detail="Timeout generando el PDF del informe.",
+        )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"No se pudo generar el PDF: {exc}")
 
