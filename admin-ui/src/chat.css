@@ -275,61 +275,6 @@
   color: var(--color-text-subtle);
 }
 
-.vc-side-section-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.vc-history-manage {
-  padding: 2px 6px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-accent-strong);
-  font-size: 10.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.12s, border-color 0.12s;
-}
-.vc-history-manage:hover { background: var(--color-accent-surface); }
-.vc-history-manage.active {
-  background: var(--color-accent-surface);
-  border-color: var(--color-accent-border);
-}
-.vc-history-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
-  padding: 6px 8px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 8px;
-  background: var(--color-surface-2);
-}
-.vc-history-check-all {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--color-text-muted);
-  font-size: 11px;
-  cursor: pointer;
-}
-.vc-history-check-all input,
-.vc-conv-check { accent-color: var(--color-accent-strong); }
-.vc-history-delete {
-  padding: 4px 8px;
-  border: 1px solid var(--color-danger-border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-danger);
-  font-size: 10.5px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.vc-history-delete:hover:not(:disabled) { background: var(--color-danger-soft); }
-.vc-history-delete:disabled { opacity: 0.45; cursor: not-allowed; }
-
 .vc-conv-row {
   display: flex;
   align-items: center;
@@ -341,11 +286,9 @@
   transition: background 0.12s;
 }
 .vc-conv-row:hover { background: var(--color-hover); }
-.vc-conv-row.selected { background: var(--color-accent-surface); }
 .vc-conv-row.active .vc-conv { background: var(--color-surface-2); }
 .vc-conv-row .vc-conv { flex: 1; min-width: 0; }
 .vc-conv-row .vc-conv:hover { background: transparent; }
-.vc-conv-check { margin-left: 6px; flex-shrink: 0; }
 .vc-conv-delete {
   display: flex;
   align-items: center;
@@ -358,7 +301,7 @@
   border-radius: 6px;
   background: transparent;
   color: var(--color-text-subtle);
-  opacity: 0;
+  opacity: 0.6;
   cursor: pointer;
   transition: opacity 0.12s, background 0.12s, color 0.12s;
 }
@@ -368,6 +311,7 @@
   background: var(--color-danger-soft);
   color: var(--color-danger);
 }
+.vc-conv-delete:disabled { opacity: 0.3; cursor: wait; }
 @media (max-width: 860px) {
   .vc-conv-delete { opacity: 1; }
 }
