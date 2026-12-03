@@ -254,8 +254,8 @@ async def login(
         return {"token": token, "username": body.username, "role": "superadmin", "tenant_id": None}
 
     # 3. Usuario de portal (cuenta unificada; incluye admins migrados)
-    from mind.auth.portal import clear_temp_after_login
-    from mind.db.models import Membership, PortalUser, Role as RoleModel, Tenant
+    from mind.auth.portal import clear_temp_after_login, resolve_memberships
+    from mind.db.models import PortalUser
 
     portal = (await session.execute(
         select(PortalUser).where(
@@ -270,22 +270,23 @@ async def login(
         ):
             raise HTTPException(status_code=401, detail="Credenciales inválidas")
 
-        admin_tenant_ids = list((await session.execute(
-            select(Membership.tenant_id)
-            .join(RoleModel, RoleModel.id == Membership.role_id)
-            .join(Tenant, Tenant.id == Membership.tenant_id)
-            .where(
-                Membership.portal_user_id == portal.id,
-                Membership.is_active.is_(True),
-                Tenant.is_active.is_(True),
-                RoleModel.is_admin.is_(True),
-            )
-            .distinct()
-        )).scalars().all())
+        rows = await resolve_memberships(session, portal.id)
+        ids = [int(t.id) for _m, t, r in rows if r.is_admin]
+        memberships = [
+            {
+                "tenant_id": t.id,
+                "tenant_name": t.name,
+                "tenant_slug": t.slug,
+                "role_id": r.id,
+                "role_name": r.name,
+                "role_description": r.description,
+                "is_admin": bool(r.is_admin),
+            }
+            for _m, t, r in rows
+        ]
 
         clear_temp_after_login(portal)
         await session.commit()
-        ids = [int(x) for x in admin_tenant_ids]
         token = create_access_token(
             body.username,
             role="portal_user",
@@ -306,6 +307,7 @@ async def login(
             "must_change_password": portal.must_change_password,
             "has_admin_access": bool(ids),
             "admin_tenant_ids": ids,
+            "memberships": memberships,
         }
 
     # 4. Compatibilidad: TenantAdmin aún no migrado.
