@@ -215,6 +215,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -233,6 +234,8 @@
   align-items: center;
   gap: var(--space-2);
   width: 100%;
+  min-width: 0;
+  overflow: hidden;
   padding: var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);
@@ -248,17 +251,27 @@
 
 .vc-conv-icon { flex-shrink: 0; color: var(--color-text-subtle); }
 .vc-conv.active .vc-conv-icon { color: var(--color-accent-strong); }
-.vc-conv-text { min-width: 0; flex: 1; }
+.vc-conv-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
 .vc-conv-title {
+  display: block;
+  width: 100%;
   font-size: var(--text-xs);
-  line-height: 1.4;
+  line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .vc-conv-date {
-  margin-top: 2px;
-  font-size: 12px;
+  display: block;
+  font-size: 11px;
+  line-height: 1.3;
   color: var(--color-text-subtle);
 }
 
@@ -321,6 +334,9 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
   border-radius: var(--radius-sm);
   transition: background 0.12s;
 }
