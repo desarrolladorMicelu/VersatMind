@@ -140,6 +140,9 @@ export default function Chat() {
   const [panel, setPanel] = useState<Panel>(null);
   const [activeProject, setActiveProject] = useState<ProjectSummary | null>(null);
   const [projectSettingsId, setProjectSettingsId] = useState<number | null>(null);
+  const [manageHistory, setManageHistory] = useState(false);
+  const [selectedConversations, setSelectedConversations] = useState<Set<number>>(new Set());
+  const [deletingConversations, setDeletingConversations] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -338,6 +341,8 @@ export default function Chat() {
   const newConversation = () => {
     if (activeProject && !activeProject.can_chat) return;
     stop();
+    setManageHistory(false);
+    setSelectedConversations(new Set());
     setActiveId(null);
     setMessages([]);
     setError("");
@@ -348,6 +353,8 @@ export default function Chat() {
 
   const openProject = (project: ProjectSummary) => {
     stop();
+    setManageHistory(false);
+    setSelectedConversations(new Set());
     setActiveProject(project);
     setProjectSettingsId(null);
     setActiveId(null);
@@ -360,6 +367,8 @@ export default function Chat() {
 
   const leaveProject = () => {
     stop();
+    setManageHistory(false);
+    setSelectedConversations(new Set());
     setActiveProject(null);
     setProjectSettingsId(null);
     setActiveId(null);
@@ -367,12 +376,52 @@ export default function Chat() {
     setError("");
   };
 
-  const removeConversation = async (id: number) => {
-    if (!window.confirm("¿Eliminar esta conversación?")) return;
-    await api.delete(`/chat/conversations/${id}`, { params: { tenant_id: tenantId } });
-    if (activeId === id) { setActiveId(null); setMessages([]); }
-    qc.invalidateQueries({ queryKey: ["chat-convs", tenantId] });
+  const deleteConversations = async (ids: number[], message: string) => {
+    if (ids.length === 0 || deletingConversations) return;
+    if (!window.confirm(message)) return;
+    setDeletingConversations(true);
+    try {
+      for (const id of ids) {
+        await api.delete(`/chat/conversations/${id}`, { params: { tenant_id: tenantId } });
+      }
+      if (activeId !== null && ids.includes(activeId)) {
+        setActiveId(null);
+        setMessages([]);
+      }
+      setSelectedConversations(new Set());
+      qc.invalidateQueries({ queryKey: ["chat-convs", tenantId] });
+    } catch {
+      setError("No se pudieron eliminar todas las conversaciones. Intenta de nuevo.");
+    } finally {
+      setDeletingConversations(false);
+    }
   };
+
+  const removeConversation = (id: number) =>
+    deleteConversations([id], "¿Eliminar esta conversación?");
+
+  const toggleConversation = (id: number) => {
+    setSelectedConversations((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAllConversations = () => {
+    if (selectedConversations.size === deletableConversations.length) {
+      setSelectedConversations(new Set());
+    } else {
+      setSelectedConversations(new Set(deletableConversations.map((c) => c.id)));
+    }
+  };
+
+  const deleteSelectedConversations = () =>
+    deleteConversations(
+      [...selectedConversations],
+      `¿Eliminar ${selectedConversations.size} conversación(es) del historial?`
+    );
 
   const openConversation = (id: number) => {
     const conv = conversations.find((c) => c.id === id);
@@ -392,6 +441,8 @@ export default function Chat() {
     const tenant = tenants.find((t) => t.id === id);
     if (!tenant) return;
     setActiveTenant(tenant);
+    setManageHistory(false);
+    setSelectedConversations(new Set());
     setActiveProject(null);
     setProjectSettingsId(null);
     setActiveId(null);
@@ -413,6 +464,12 @@ export default function Chat() {
   const visibleConversations = activeProject
     ? conversations.filter((c) => c.project_id === activeProject.id)
     : conversations.filter((c) => c.project_id === null);
+  const canDeleteConversation = (conv: Conversation) =>
+    conv.project_id === null || Boolean(activeProject?.can_manage);
+  const deletableConversations = visibleConversations.filter(canDeleteConversation);
+  const allConversationsSelected =
+    deletableConversations.length > 0 &&
+    selectedConversations.size === deletableConversations.length;
   const canWrite = !activeProject || activeProject.can_chat;
   const showEmpty = messages.length === 0;
   const showPanel = !isPortalUser || isPortalAdmin;
@@ -496,17 +553,17 @@ export default function Chat() {
               <History className="vc-nav-icon" size={16} />
               <span className="vc-nav-label">Historial</span>
             </button>
-            {isPortalUser && (
-              <button
-                className={`vc-nav-item ${activeProject ? "active" : ""}`}
-                onClick={() => openPanel("projects")}
-                title="Proyectos"
-              >
-                <Folder className="vc-nav-icon" size={16} />
-                <span className="vc-nav-label">Proyectos</span>
-                <span className="vc-nav-badge">{projects.length}</span>
-              </button>
-            )}
+            <button
+              className={`vc-nav-item ${activeProject ? "active" : ""}`}
+              onClick={() => openPanel("projects")}
+              title="Proyectos compartidos"
+            >
+              <Folder className="vc-nav-icon" size={16} />
+              <span className="vc-nav-label">Proyectos</span>
+              <span className="vc-nav-badge">
+                {isPortalUser ? projects.length : "Portal"}
+              </span>
+            </button>
             <button className="vc-nav-item" onClick={() => openPanel("config")} title="Configuración">
               <Settings className="vc-nav-icon" size={16} />
               <span className="vc-nav-label">Configuración</span>
@@ -556,8 +613,46 @@ export default function Chat() {
 
           <div className="vc-side-section">
             <span>{activeProject ? "Conversaciones del proyecto" : "Recientes"}</span>
-            <span>{visibleConversations.length}</span>
+            <div className="vc-side-section-actions">
+              {deletableConversations.length > 0 && (
+                <button
+                  type="button"
+                  className={`vc-history-manage ${manageHistory ? "active" : ""}`}
+                  onClick={() => {
+                    setManageHistory((v) => !v);
+                    setSelectedConversations(new Set());
+                  }}
+                >
+                  {manageHistory ? "Listo" : "Gestionar"}
+                </button>
+              )}
+              <span>{visibleConversations.length}</span>
+            </div>
           </div>
+
+          {manageHistory && deletableConversations.length > 0 && (
+            <div className="vc-history-actions">
+              <label className="vc-history-check-all">
+                <input
+                  type="checkbox"
+                  checked={allConversationsSelected}
+                  onChange={toggleAllConversations}
+                />
+                <span>Todos</span>
+              </label>
+              <button
+                type="button"
+                className="vc-history-delete"
+                disabled={selectedConversations.size === 0 || deletingConversations}
+                onClick={deleteSelectedConversations}
+              >
+                {deletingConversations
+                  ? "Eliminando…"
+                  : `Eliminar (${selectedConversations.size})`}
+              </button>
+            </div>
+          )}
+
           <div className="vc-conv-list">
             {visibleConversations.length === 0 ? (
               <p className="vc-side-empty">
@@ -566,20 +661,53 @@ export default function Chat() {
                   : "Tus conversaciones aparecerán aquí."}
               </p>
             ) : (
-              visibleConversations.map((c) => (
-                <button
-                  key={c.id}
-                  className={`vc-conv ${activeId === c.id ? "active" : ""}`}
-                  onClick={() => openConversation(c.id)}
-                  title={c.title || "Nueva conversación"}
-                >
-                  <MessageSquare className="vc-conv-icon" size={14} />
-                  <span className="vc-conv-text">
-                    <span className="vc-conv-title">{c.title || "Nueva conversación"}</span>
-                    <span className="vc-conv-date">{fmtWhen(c.updated_at)}</span>
-                  </span>
-                </button>
-              ))
+              visibleConversations.map((c) => {
+                const canDelete = canDeleteConversation(c);
+                return (
+                  <div
+                    key={c.id}
+                    className={`vc-conv-row ${activeId === c.id ? "active" : ""} ${
+                      selectedConversations.has(c.id) ? "selected" : ""
+                    }`}
+                  >
+                    {manageHistory && canDelete && (
+                      <input
+                        className="vc-conv-check"
+                        type="checkbox"
+                        checked={selectedConversations.has(c.id)}
+                        onChange={() => toggleConversation(c.id)}
+                        aria-label={`Seleccionar ${c.title || "conversación"}`}
+                      />
+                    )}
+                    <button
+                      className={`vc-conv ${activeId === c.id ? "active" : ""}`}
+                      onClick={() =>
+                        manageHistory && canDelete
+                          ? toggleConversation(c.id)
+                          : openConversation(c.id)
+                      }
+                      title={c.title || "Nueva conversación"}
+                    >
+                      <MessageSquare className="vc-conv-icon" size={14} />
+                      <span className="vc-conv-text">
+                        <span className="vc-conv-title">{c.title || "Nueva conversación"}</span>
+                        <span className="vc-conv-date">{fmtWhen(c.updated_at)}</span>
+                      </span>
+                    </button>
+                    {!manageHistory && canDelete && (
+                      <button
+                        type="button"
+                        className="vc-conv-delete"
+                        onClick={() => removeConversation(c.id)}
+                        title="Eliminar conversación"
+                        aria-label="Eliminar conversación"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                  </div>
+                );
+              })
             )}
           </div>
         </div>
@@ -796,7 +924,9 @@ export default function Chat() {
                 <p className="vc-modal-sub">
                   {panel === "config"
                     ? (isPortalUser ? "Cuenta, tienda activa y sesión." : "Cuenta, cliente activo y acceso al panel.")
-                    : "Un espacio para organizar tus conversaciones."}
+                    : isPortalUser
+                    ? "Un espacio para organizar tus conversaciones."
+                    : "Disponible para cuentas de portal."}
                 </p>
               </div>
               <button className="vc-icon-btn" onClick={() => setPanel(null)} aria-label="Cerrar">
@@ -863,13 +993,45 @@ export default function Chat() {
                   </button>
                 </div>
               </>
-            ) : (
+            ) : isPortalUser ? (
               <ProjectsPanel
                 tenantId={tenantId}
                 activeProjectId={activeProject?.id ?? null}
                 onOpenProject={openProject}
                 onClose={() => setPanel(null)}
               />
+            ) : (
+              <div className="vc-modal-body vc-projects-gate">
+                <div className="vc-project-intro">
+                  <div className="vc-project-intro-icon"><Folder size={18} /></div>
+                  <div>
+                    <p className="vc-project-intro-title">Chats compartidos</p>
+                    <p className="vc-project-intro-copy">
+                      Los proyectos colaborativos se usan desde una cuenta de portal, no desde
+                      el acceso de administrador. Así cada persona tiene su propio historial y
+                      sus permisos.
+                    </p>
+                  </div>
+                </div>
+                <p className="vc-projects-gate-copy">
+                  Crea o entra con un usuario de portal para ver los proyectos, compartir
+                  conversaciones y trabajar con tu equipo.
+                </p>
+                <div className="vc-modal-actions">
+                  <button
+                    className="btn-primary"
+                    onClick={() => { setPanel(null); navigate("/usuarios"); }}
+                  >
+                    Gestionar usuarios del portal
+                  </button>
+                  <button
+                    className="btn-ghost"
+                    onClick={async () => { await logout(); navigate("/login"); }}
+                  >
+                    Entrar con usuario de portal
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         </div>
