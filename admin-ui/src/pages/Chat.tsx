@@ -6,7 +6,7 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
   ArrowLeft, BarChart3, Check, Download, ExternalLink, Folder, History,
-  LayoutDashboard, LogOut, Menu, MessageSquare, MoreHorizontal,
+  LayoutDashboard, LogOut, Menu, MoreHorizontal,
   PanelLeftClose, PanelLeftOpen, Plus, Send, Settings, Square, Trash2, X,
 } from "lucide-react";
 import api, { projectsApi, type ProjectSummary } from "../lib/api";
@@ -593,7 +593,6 @@ export default function Chat() {
                       onClick={() => openConversation(c.id)}
                       title={c.title || "Nueva conversación"}
                     >
-                      <MessageSquare className="vc-conv-icon" size={14} />
                       <span className="vc-conv-text">
                         <span className="vc-conv-title">{c.title || "Nueva conversación"}</span>
                         <span className="vc-conv-date">{fmtWhen(c.updated_at)}</span>
