@@ -98,12 +98,18 @@ def render_report_html(
     """
     config = config or {}
     company = config.get("company_name") or "Empresa"
+    display_company = (
+        "" if company.strip().lower() in {"versat", "empresa", "mind by versat"} else company.strip()
+    )
     final_title = title or "Informe Contable"
-    footer_left = _safe_footer(f"{company} | {final_title} | {period}")
+    footer_left = _safe_footer(
+        " | ".join(part for part in (display_company, final_title, period) if part)
+    )
 
     tpl = _env.get_template("informe_contable.html")
     return tpl.render(
         company=company,
+        display_company=display_company,
         title=final_title,
         period=period,
         generated_at=datetime.now().strftime("%d/%m/%Y %H:%M"),

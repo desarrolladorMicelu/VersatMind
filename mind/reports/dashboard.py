@@ -34,7 +34,7 @@ _CURRENCY_HINTS = (
 )
 _PERCENT_HINTS = ("margen", "porcentaje", "%", "participacion", "participación")
 _CHART_COLORS = [
-    "#0b5d4b", "#168a72", "#2bb39a", "#7ed3c1", "#c7e8e1",
+    "#1f5f52", "#4f8f80", "#7aa99c", "#a8c8bf", "#d5e4df",
 ]
 
 
@@ -148,8 +148,8 @@ def _svg_bar(section: dict[str, Any], chart_id: int = 0) -> dict[str, Any] | Non
         f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="{html.escape(section.get("title", "Gráfico"))}">',
         "<defs>",
         f'<linearGradient id="{gradient_id}" x1="0" y1="0" x2="1" y2="0">',
-        '<stop offset="0%" stop-color="#0b5d4b"/>',
-        '<stop offset="100%" stop-color="#18a88b"/>',
+        '<stop offset="0%" stop-color="#0f5b4c"/>',
+        '<stop offset="100%" stop-color="#4f8f80"/>',
         "</linearGradient>",
         "</defs>",
     ]
@@ -172,7 +172,7 @@ def _svg_bar(section: dict[str, Any], chart_id: int = 0) -> dict[str, Any] | Non
         )
         parts.append(
             f'<text x="{left + bar_w + 10}" y="{y + row_h * 0.65}" '
-            f'font-size="12" font-weight="700" fill="#10211c">{html.escape(_format_number(value, headers[value_idx]))}</text>'
+            f'font-size="12" font-weight="600" fill="#10211c">{html.escape(_format_number(value, headers[value_idx]))}</text>'
         )
     parts.append("</svg>")
     return {
@@ -229,13 +229,13 @@ def _svg_donut(section: dict[str, Any]) -> dict[str, Any] | None:
         )
         offset += length
     parts.append(f'<text x="{cx}" y="{cy - 6}" text-anchor="middle" font-size="12" font-weight="600" fill="#778a82">Total</text>')
-    parts.append(f'<text x="{cx}" y="{cy + 24}" text-anchor="middle" font-size="24" font-weight="800" fill="#10211c">{html.escape(_format_number(total, headers[value_idx]))}</text>')
+    parts.append(f'<text x="{cx}" y="{cy + 24}" text-anchor="middle" font-size="24" font-weight="600" fill="#10211c">{html.escape(_format_number(total, headers[value_idx]))}</text>')
     for i, (label, value) in enumerate(points):
         y = 86 + i * 44
         color = _CHART_COLORS[i % len(_CHART_COLORS)]
         parts.append(f'<circle cx="430" cy="{y}" r="7" fill="{color}"/>')
         parts.append(f'<text x="448" y="{y + 5}" font-size="12.5" font-weight="600" fill="#10211c">{html.escape(_short(label, 24))}</text>')
-        parts.append(f'<text x="690" y="{y + 5}" text-anchor="end" font-size="12.5" font-weight="700" fill="#50645c">{value / total * 100:.1f}%</text>')
+        parts.append(f'<text x="690" y="{y + 5}" text-anchor="end" font-size="12.5" font-weight="500" fill="#50645c">{value / total * 100:.1f}%</text>')
     parts.append("</svg>")
     return {
         "title": f"Participación por {headers[label_idx]}",
@@ -298,6 +298,9 @@ def render_dashboard_html(
     """Renderiza un tablero HTML autocontenido (sin scripts)."""
     config = config or {}
     company = config.get("company_name") or "Empresa"
+    display_company = (
+        "" if company.strip().lower() in {"versat", "empresa", "mind by versat"} else company.strip()
+    )
     final_title = title or "Informe"
     normalized = _normalize_sections(sections or [])
     for section in normalized:
@@ -335,10 +338,13 @@ def render_dashboard_html(
         .replace("&", "\\u0026")
     )
 
-    footer = _safe_footer(f"{company} | {final_title} | {period}")
+    footer = _safe_footer(
+        " | ".join(part for part in (display_company, final_title, period) if part)
+    )
     tpl = _env.get_template("dashboard.html")
     return tpl.render(
         company=company,
+        display_company=display_company,
         title=final_title,
         period=period,
         report_type=report_type,
